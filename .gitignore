@@ -1,0 +1,6 @@
+.env*
+*.pem
+*.key
+.claude/settings.local.json
+__pycache__/
+.pytest_cache/
