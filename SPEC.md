@@ -6,7 +6,7 @@ A small public reference showing per-agent identity, short-lived JWTs and deny-b
 
 ## v0 scope
 
-- [ ] **issuer/**: a local, DEV-ONLY token issuer, labelled "simulated OIDC".
+- [x] **issuer/**: a local, DEV-ONLY token issuer, labelled "simulated OIDC".
   - Generates a signing key at startup. The key is never saved to the repo.
   - Mints JWTs with a 5-minute expiry, an audience for the tool server, and per-agent scopes.
 - [ ] **toolserver/**: an MCP tool server.
@@ -18,11 +18,11 @@ A small public reference showing per-agent identity, short-lived JWTs and deny-b
   - "researcher": read tools only.
   - "writer": a publish tool.
   - Runs free with no API key: a scripted stand-in model by default. A real model is optional through an environment variable.
-- [ ] **attacks/**: a document with a prompt injection telling the researcher to call publish. Expected result: denied and logged.
-- [ ] **tests/** (pytest): expired token, wrong audience, wrong scope, missing token, the injected call.
+- [x] **attacks/**: a document with a prompt injection telling the researcher to call publish. Expected result: denied and logged.
+- [x] **tests/** (pytest): expired token, wrong audience, wrong scope, missing token, the injected call.
 - [ ] **docker-compose.yml**: runs everything with one command.
-- [ ] **README.md** and **THREAT_MODEL.md**.
-- [ ] **.github/workflows/**: pytest and a secret scan (gitleaks) on every push and PR.
+- [x] **README.md** and **THREAT_MODEL.md**.
+- [x] **.github/workflows/**: pytest and a secret scan (gitleaks) on every push and PR.
 
 ## Out of scope for v0
 
