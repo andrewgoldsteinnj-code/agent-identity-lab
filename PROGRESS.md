@@ -19,14 +19,26 @@
 - DECISIONS D2 corrected: andrewgoldsteinnj-code is a user account, not an organization.
 - Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and both GitHub-made merge commits (5028e89, cbb5b0a). Rewriting main is Andrew's call.
 
+### 2026-11-26: Session 2, tool allowlist + audit log (PR #3, branch `policy`)
+- `toolserver/policy.py`: tool registry (tool -> required scope) and per-agent allowlist. researcher: `search_docs`, `read_doc`. writer: `publish`. Deny by default with reasons `unknown_agent`, `unknown_tool`, `tool_not_allowed`. Exact, case-sensitive matching.
+- `toolserver/audit.py`: one JSON line per call with time (ISO-8601 UTC), agent, tool, decision (`allow`/`deny`), reason. Strict JSON, newlines escaped, non-string values logged as their repr.
+- `toolserver/gate.py`: `authorize_call` runs token checks, then the allowlist, then the scope, and writes exactly one audit line per call. It fails closed if the audit write fails.
+- Tests written first and committed red (028b060: 28 failed, 20 errors, 40 passed; the 40 are Session 1's), then green. They include an unknown tool being denied and the researcher-calls-publish injection being denied and logged.
+- `/code-review` found 5 issues. 4 fixed with regression tests: non-string header or an unexpected error escaped the gate unlogged, a NaN tool value wrote invalid JSON, `AuditLog.open` had no way to close, and this file. 1 skipped: on an audit failure the caller sees `audit_unavailable` instead of the original deny reason (the call is still denied).
+- DECISIONS D6 to D8.
+- 98 tests pass locally (Python 3.13). CI green (tests + secret scan).
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
+- No MCP server wiring yet. `authorize_call` is the check a tool handler will call.
+- Tool names (`search_docs`, `read_doc`, `publish`) are placeholders until `agents/` exists.
+- The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
 ## Next (proposed, not yet approved)
 Deadline Sun Nov 29. Four sessions left.
 
-- **Session 2:** tool server allowlist (agent → tools), deny by default, audit log (agent, tool, decision, reason, time) behind an MCP tool server. Needs the `mcp` SDK dependency, which needs approval.
+- **Session 2:** allowlist (agent → tools), deny by default, and audit log done in PR #3. Still open: putting them behind an MCP tool server. Needs the `mcp` SDK dependency, which needs approval.
 - **Session 3:** LangGraph agents, researcher (read tools) and writer (publish), with a scripted stand-in model by default and a real model only via env var. Needs `langgraph`, which needs approval.
 - **Session 4:** `attacks/` injection document, a test that researcher → publish is denied and logged, and `docker-compose.yml` to run everything with one command.
 - **Session 5:** README.md (known limits, built with Claude Code and reviewed by Andrew Goldstein), THREAT_MODEL.md, final check against SPEC.md.
