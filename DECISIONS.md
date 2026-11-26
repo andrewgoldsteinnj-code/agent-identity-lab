@@ -33,3 +33,6 @@ Chosen with Andrew: no real-model env var this session (that needs a provider pa
 
 ## D11: one `agents` container runs researcher then writer (Sessions 3 + 4)
 Each agent still has its own client and its own token. One container keeps the printed log in order, and `docker compose up --exit-code-from agents` returns the demo's result. Separate containers would interleave output and need a handoff channel.
+
+## D12: a malformed request whose audit line fails is denied as `audit_unavailable` (Session 6)
+Chosen with Andrew. Before, `_invalid` swallowed an audit-write failure and still answered `invalid_request`, so a request could be denied with no line and no sign that logging had failed. It now answers `audit_unavailable`, the same reason the gate gives (D8). The request is denied either way. Any exception while reading or parsing a `/call` body (not only `JSONDecodeError`) is now an `invalid_request`, which closes security scan finding F3.
