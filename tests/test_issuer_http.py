@@ -5,7 +5,7 @@ import urllib.request
 
 import pytest
 
-from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER
+from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER, Issuer
 from issuer.server import make_server
 from toolserver.auth import require_scope, verify_token
 
@@ -21,8 +21,12 @@ def base_url(issuer):
     server.server_close()
 
 
+# Never send these localhost calls through an http_proxy from the environment.
+_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _get(url):
-    with urllib.request.urlopen(url, timeout=5) as resp:
+    with _opener.open(url, timeout=5) as resp:
         return json.load(resp)
 
 
@@ -30,7 +34,7 @@ def _post(url, body):
     req = urllib.request.Request(
         url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:
+    with _opener.open(req, timeout=5) as resp:
         return json.load(resp)
 
 
@@ -73,3 +77,16 @@ def test_unknown_path_gets_404(base_url):
     with pytest.raises(urllib.error.HTTPError) as exc:
         _get(f"{base_url}/admin")
     assert exc.value.code == 404
+
+
+def test_trailing_slash_in_issuer_url_is_normalised():
+    issuer = Issuer(issuer_url="http://localhost:8001/")
+    assert issuer.issuer_url == "http://localhost:8001"
+
+
+def test_handler_has_a_socket_timeout(issuer):
+    server = make_server(issuer, port=0)
+    try:
+        assert 0 < server.RequestHandlerClass.timeout <= 30
+    finally:
+        server.server_close()

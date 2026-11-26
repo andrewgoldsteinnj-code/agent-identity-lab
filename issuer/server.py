@@ -24,6 +24,7 @@ LAB_NOTE = "DEV-ONLY simulated OIDC issuer for the Agent Identity Lab. Not a rea
 def make_server(issuer: Issuer, host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         server_version = "lab-issuer"
+        timeout = 10  # seconds; stops a stalled client from holding a thread forever
         sys_version = ""
 
         def log_message(self, format, *args):  # keep test output quiet

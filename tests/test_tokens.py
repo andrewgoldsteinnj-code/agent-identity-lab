@@ -105,7 +105,7 @@ def test_alg_none_is_rejected(issuer, verify_kwargs):
     token = issuer.mint("researcher", ["tools:read"])
     claims = jwt.decode(token, options={"verify_signature": False})
     unsigned = ".".join([_b64({"alg": "none", "typ": "JWT"}), _b64(claims), ""])
-    with pytest.raises((InvalidSignature, InvalidToken)):
+    with pytest.raises(InvalidToken):
         verify_token(unsigned, **verify_kwargs)
 
 
@@ -164,3 +164,57 @@ def test_every_auth_error_has_an_audit_reason():
     reasons = {e.reason for e in errors}
     assert len(reasons) == len(errors)
     assert all(issubclass(e, auth.AuthError) for e in errors)
+
+
+# --- review regressions -----------------------------------------------------------
+
+
+def _sign(signing_key, claims):
+    return jwt.encode(claims, signing_key.private_key, algorithm="RS256",
+                      headers={"kid": signing_key.kid})
+
+
+def _claims(**overrides):
+    now = int(time.time())
+    base = {"iss": DEFAULT_ISSUER, "sub": "researcher", "aud": "agent-identity-lab-toolserver",
+            "iat": now, "exp": now + 300, "scope": "tools:read"}
+    base.update(overrides)
+    return base
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_non_finite_exp_is_rejected(signing_key, verify_kwargs, bad):
+    token = _sign(signing_key, _claims(exp=bad))
+    with pytest.raises(InvalidToken):
+        verify_token(token, **verify_kwargs)
+
+
+def test_future_nbf_is_rejected(signing_key, verify_kwargs):
+    token = _sign(signing_key, _claims(nbf=int(time.time()) + 60))
+    with pytest.raises(InvalidToken):
+        verify_token(token, **verify_kwargs)
+
+
+def test_private_jwk_in_jwks_is_refused(signing_key, issuer):
+    from jwt.algorithms import RSAAlgorithm
+
+    private = RSAAlgorithm.to_jwk(signing_key.private_key, as_dict=True)
+    private["kid"] = signing_key.kid
+    token = issuer.mint("researcher", ["tools:read"])
+    with pytest.raises(InvalidSignature):
+        verify_token(token, jwks={"keys": [private]}, issuer=DEFAULT_ISSUER,
+                     audience="agent-identity-lab-toolserver")
+
+
+def test_malformed_jwk_is_refused(signing_key, issuer):
+    token = issuer.mint("researcher", ["tools:read"])
+    broken = {"kty": "RSA", "kid": signing_key.kid, "n": "!!", "e": "AQAB"}
+    with pytest.raises(InvalidSignature):
+        verify_token(token, jwks={"keys": [broken]}, issuer=DEFAULT_ISSUER,
+                     audience="agent-identity-lab-toolserver")
+
+
+@pytest.mark.parametrize("scope", [None, ["tools:publish"], 5])
+def test_require_scope_denies_non_string_scope(scope):
+    with pytest.raises(InsufficientScope):
+        require_scope({"scope": scope}, "tools:publish")

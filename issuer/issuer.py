@@ -26,7 +26,7 @@ class Issuer:
         clock: Callable[[], float] = time.time,
         signing_key: SigningKey | None = None,
     ):
-        self.issuer_url = issuer_url
+        self.issuer_url = issuer_url.rstrip("/")
         self.audience = audience
         self._clock = clock
         self._key = signing_key or generate_signing_key()

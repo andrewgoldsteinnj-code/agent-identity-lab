@@ -4,6 +4,7 @@ Every failure raises an AuthError subclass with a short, stable `reason`
 string, so the audit log can record why a call was denied.
 """
 
+import math
 import time
 from collections.abc import Callable
 
@@ -68,7 +69,12 @@ def _key_for(token: str, jwks: dict):
         if kid is not None and jwk.get("kid") == kid:
             if jwk.get("kty") != "RSA":
                 raise InvalidSignature("signing key is not RSA")
-            return RSAAlgorithm.from_jwk(jwk)
+            if "d" in jwk:
+                raise InvalidSignature("JWKS must hold public keys only")
+            try:
+                return RSAAlgorithm.from_jwk(jwk)
+            except (jwt.PyJWTError, ValueError, TypeError, KeyError) as exc:
+                raise InvalidSignature("signing key in JWKS is malformed") from exc
     raise InvalidSignature("token not signed by a known key")
 
 
@@ -105,14 +111,17 @@ def verify_token(
     except jwt.PyJWTError as exc:
         raise InvalidToken(str(exc)) from exc
 
-    exp, iat = claims["exp"], claims["iat"]
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (exp, iat)):
-        raise InvalidToken("exp and iat must be numbers")
+    times = {name: claims[name] for name in ("exp", "iat", "nbf") if name in claims}
+    for name, value in times.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise InvalidToken(f"{name} must be a finite number")
     now = clock()
-    if now >= exp:
+    if now >= times["exp"]:
         raise TokenExpired("token has expired")
-    if iat > now:
+    if times["iat"] > now:
         raise InvalidToken("token issued in the future")
+    if "nbf" in times and times["nbf"] > now:
+        raise InvalidToken("token not valid yet (nbf)")
     if not isinstance(claims["sub"], str) or not claims["sub"]:
         raise InvalidToken("sub must be a non-empty string")
     if not isinstance(claims.get("scope", ""), str):
@@ -122,5 +131,6 @@ def verify_token(
 
 def require_scope(claims: dict, scope: str) -> None:
     """Raise InsufficientScope unless `scope` is one of the token's scopes."""
-    if scope not in claims.get("scope", "").split():
+    granted = claims.get("scope")
+    if not isinstance(granted, str) or scope not in granted.split():
         raise InsufficientScope(f"token lacks scope {scope!r}")
