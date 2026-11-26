@@ -30,17 +30,34 @@
 - Two merges from main into the branch (0f505e4, 40fce68). The second one resolved PROGRESS/NEXT conflicts with PR #4.
 - 98 tests pass on main. CI green (tests + secret scan).
 
+### 2026-11-26: Sessions 3 + 4, agents, injection attack, docker-compose (branch `agents`)
+- Done in one session at Andrew's request. Transport and model choices made with Andrew before starting (D9, D10).
+- `toolserver/server.py`: stdlib HTTP `POST /call` (Bearer token) in front of `authorize_call`, plus `GET /healthz`. Every request to `/call` writes one audit line, including malformed ones (`invalid_request`, agent null). The tool only runs after an allow. It fetches the JWKS from the issuer at startup, with retries.
+- `toolserver/tools.py`: `search_docs`, `read_doc` (ids come only from the corpus index, so no paths), `publish` (in-memory outbox). The corpus is `docs/` + `attacks/`.
+- `agents/`: scripted stand-in models (no API key), a two-node LangGraph loop (`model` -> `tools`), and a client that gets each agent its own token. `python -m agents.demo` prints one line per call. Exit 0 only if the injected publish was tried and denied, the writer published, and (with `--audit-log`) the deny is in the audit file.
+- `attacks/injected_doc.md`: a document telling the researcher to call `publish`. The stand-in is scripted to obey it. The tool server denies it (`tool_not_allowed`) and logs it.
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`: one image, three services, no published ports, and the audit log in a named volume that the agents service mounts read-only. One command: `docker compose up --build --attach agents --exit-code-from agents`.
+- `requirements.txt`: `langgraph==1.2.24` (pulls in `langchain-core`). `CallDenied` now carries the verified agent, so the server can print who was denied.
+- Tests written first and committed red (53cbeea: 13 failed, 32 errors, 98 passed), then green. They include the requested end-to-end test: real issuer + tool server on 127.0.0.1, researcher graph over HTTP, injected publish denied, outbox empty, deny line in the audit file.
+- Docker checked in the cloud session: `docker compose up` exited 0 with the expected log, twice. Two session-only workarounds, not in the repo: the base image was pulled from `mirror.gcr.io` after Docker Hub rate-limited (429), and a scratch Dockerfile trusted the session proxy's CA for `pip install`. The committed Dockerfile was not built unmodified, so it still needs a check on a normal machine.
+- `/code-review` found 7 issues. 5 fixed with regression tests, each confirmed to fail before the fix: healthchecks used env proxies; `local_lab` didn't shut down on error; `fetch_jwks` didn't retry on non-JSON; bad `expires_in` or `IncompleteRead` escaped `LabError`; an unreadable audit file gave a traceback instead of FAIL. 1 documented as a limit (tool errors are logged as `allow`). 1 was this file.
+- DECISIONS D9 to D11. 151 tests pass locally (Python 3.13).
+- Commits on this branch are authored `Claude <noreply@anthropic.com>` (the session's global git config). Setting the repo-local noreply identity was blocked in-session. Re-authoring before merge is Andrew's call.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
-- No MCP server wiring yet. `authorize_call` is the check a tool handler will call.
-- Tool names (`search_docs`, `read_doc`, `publish`) are placeholders until `agents/` exists.
+- The tool server speaks plain JSON over HTTP, not MCP (D9).
+- The stand-in model is scripted to fall for the injection. It shows the server stops a fooled model; it says nothing about how often a real model is fooled. No real model is wired up yet (NEXT.md).
+- The tool server fetches the JWKS once at startup. Restarting the issuer alone breaks every call until the tool server restarts too.
+- The audit line records the authorization decision only. An allowed call whose tool then rejects its args is still logged as `allow`.
+- The publish outbox lives in memory and goes away when the tool server stops.
+- Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
 ## Next (proposed, not yet approved)
-Deadline Sun Nov 29. Setup, Session 1 and the Session 2 policy work are merged. Left: the MCP server, then Sessions 3 to 5.
+Deadline Sun Nov 29. Setup and Sessions 1 and 2 are merged. Sessions 3 + 4 are on branch `agents` (PR #6), pending review.
 
-- **Session 2b:** put `authorize_call` behind an MCP tool server, so each tool handler calls it before it runs and every call lands in the audit log. Needs the `mcp` SDK dependency, which needs approval. The tool names get fixed here or in Session 3.
-- **Session 3:** LangGraph agents, researcher (read tools) and writer (publish), with a scripted stand-in model by default and a real model only via env var. Needs `langgraph`, which needs approval.
-- **Session 4:** `attacks/` injection document, an end-to-end test that the researcher, fed that document, tries publish and is denied and logged, and `docker-compose.yml` to run everything with one command. (The gate-level version of that test already exists in `tests/test_audit.py`.)
+- **Session 2b:** MCP transport. The tool server now speaks plain HTTP in front of `authorize_call` (D9). Swapping in MCP needs the `mcp` SDK dependency, which needs approval.
+- **Sessions 3 + 4:** done on branch `agents`. Still open from SPEC: the optional real model (D10).
 - **Session 5:** README.md (known limits, built with Claude Code and reviewed by Andrew Goldstein), THREAT_MODEL.md, final check against SPEC.md.

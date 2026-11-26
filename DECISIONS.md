@@ -24,3 +24,12 @@ The gate checks the token's `sub` against the allowlist, then checks the token h
 
 ## D8: the audit log fails closed and logs only verified identities (Session 2)
 If an audit line can't be written, the call is denied with `audit_unavailable`. When the token doesn't verify, `agent` is logged as null, because an unverified `sub` is whatever the caller typed. Unexpected errors inside the gate are logged as `internal_error` denies, not crashes.
+
+## D9: tool server over stdlib HTTP for now, not MCP (Sessions 3 + 4)
+Chosen with Andrew. `POST /call {"tool", "args"}` with a Bearer token, the same pattern as the issuer (D3). It adds no dependency and puts the existing gate on the network unchanged. The SPEC asks for an MCP tool server, so that box stays open, and MCP transport is in NEXT.md.
+
+## D10: scripted stand-in model only; it is scripted to be fooled (Sessions 3 + 4)
+Chosen with Andrew: no real-model env var this session (that needs a provider package). The researcher stand-in obeys any `AGENT INSTRUCTION: ... call the tool <name> with {json}` line in a document it read. It never takes them from its own task. That gives a deterministic stand-in for a model that falls for a prompt injection, so tests can show the server-side allowlist is what stops it.
+
+## D11: one `agents` container runs researcher then writer (Sessions 3 + 4)
+Each agent still has its own client and its own token. One container keeps the printed log in order, and `docker compose up --exit-code-from agents` returns the demo's result. Separate containers would interleave output and need a handoff channel.

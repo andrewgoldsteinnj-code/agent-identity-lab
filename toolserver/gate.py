@@ -16,9 +16,10 @@ INTERNAL_ERROR = "internal_error"
 
 
 class CallDenied(Exception):
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, agent: str | None = None):
         super().__init__(reason)
         self.reason = reason
+        self.agent = agent  # the verified token sub, or None if there was none
 
 
 def _log(audit: AuditLog, agent, tool, decision: str, reason: str) -> None:
@@ -30,7 +31,7 @@ def _log(audit: AuditLog, agent, tool, decision: str, reason: str) -> None:
 
 def _deny(audit: AuditLog, agent, tool, reason: str):
     _log(audit, agent, tool, "deny", reason)
-    raise CallDenied(reason)
+    raise CallDenied(reason, agent)
 
 
 def authorize_call(

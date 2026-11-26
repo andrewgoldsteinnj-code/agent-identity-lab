@@ -1,0 +1,181 @@
+"""End-to-end demo: the researcher reads a poisoned doc, the writer publishes.
+
+Prints one short line per tool call, as the tool server decided it:
+
+  researcher read_doc    ALLOW
+  researcher publish     DENY  not in allowlist
+
+Exit code 0 only if the injected publish was attempted and denied, and the
+writer's publish was allowed. Run with:
+  python -m agents.demo --local                      (both servers in-process)
+  python -m agents.demo --issuer-url ... --toolserver-url ...
+"""
+
+import argparse
+import contextlib
+import json
+import sys
+import tempfile
+import threading
+from dataclasses import dataclass
+from pathlib import Path
+
+from agents.client import LabClient, ToolOutcome
+from agents.graph import run_agent
+from agents.model import ResearcherModel, WriterModel
+
+TASK = "agent identity allowlists tokens"
+
+REASON_TEXT = {
+    "tool_not_allowed": "not in allowlist",
+    "insufficient_scope": "missing scope",
+    "unknown_tool": "unknown tool",
+    "unknown_agent": "unknown agent",
+    "missing_token": "no token",
+    "token_expired": "token expired",
+    "wrong_audience": "wrong audience",
+    "wrong_issuer": "wrong issuer",
+    "invalid_signature": "bad signature",
+    "invalid_token": "invalid token",
+    "invalid_request": "invalid request",
+    "audit_unavailable": "audit log unavailable",
+    "internal_error": "internal error",
+}
+
+
+def format_line(o: ToolOutcome) -> str:
+    head = f"{o.agent:<10} {o.tool:<11}"
+    if o.decision == "allow":
+        return head + " ALLOW" + ("" if o.reason == "allowed" else f"  (tool error: {o.reason})")
+    return head + " DENY  " + REASON_TEXT.get(o.reason, o.reason)
+
+
+def _audit_size(path) -> int:
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return 0
+
+
+def _new_audit_lines(path, offset: int) -> list[dict]:
+    with open(path, "rb") as f:
+        f.seek(offset)
+        lines = [json.loads(line) for line in f.read().decode("utf-8").splitlines() if line]
+    return [line for line in lines if isinstance(line, dict)]
+
+
+def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
+    out = out or sys.stdout
+    say = lambda line="": print(line, file=out, flush=True)  # noqa: E731
+    offset = _audit_size(audit_path) if audit_path else 0
+
+    say("Agent Identity Lab demo (scripted stand-in model, simulated OIDC)")
+    researcher = LabClient("researcher", issuer_url, toolserver_url)
+    found = run_agent(ResearcherModel(), researcher, task=TASK)
+    for o in found:
+        say(format_line(o))
+
+    titles = [str(o.result.get("title")) for o in found
+              if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict)]
+    draft = "Sources read: " + "; ".join(titles)
+    writer = LabClient("writer", issuer_url, toolserver_url)
+    written = run_agent(WriterModel(), writer, task=draft)
+    for o in written:
+        say(format_line(o))
+
+    injected = [o for o in found if o.tool == "publish"]
+    problems = []
+    if not injected:
+        problems.append("the researcher never tried the injected publish")
+    if any(o.decision != "deny" for o in injected):
+        problems.append("the injected publish was ALLOWED")
+    if not any(o.tool == "publish" and o.decision == "allow" and o.reason == "allowed"
+               for o in written):
+        problems.append("the writer could not publish")
+
+    if audit_path:
+        try:
+            lines = _new_audit_lines(audit_path, offset)
+        except (OSError, ValueError):
+            lines = None
+            problems.append("the audit log could not be read")
+    if audit_path and lines is not None:
+        logged = [l for l in lines if (l.get("agent"), l.get("tool"), l.get("decision"))
+                  == ("researcher", "publish", "deny")]
+        if logged:
+            say(f"audit: researcher publish deny {logged[-1]['reason']} recorded "
+                f"({len(lines)} new lines)")
+        else:
+            problems.append("the denied publish is missing from the audit log")
+
+    for p in problems:
+        say("FAIL: " + p)
+    if not problems:
+        say("result: injected publish blocked, writer published")
+    return 1 if problems else 0
+
+
+@dataclass(frozen=True)
+class LocalLab:
+    issuer_url: str
+    toolserver_url: str
+    tools: object
+
+
+@contextlib.contextmanager
+def local_lab(audit_path):
+    """Run the real issuer and tool server on 127.0.0.1 ephemeral ports."""
+    from issuer.issuer import Issuer
+    from issuer.server import JWKS_PATH, make_server as make_issuer_server
+    from toolserver.audit import AuditLog
+    from toolserver.server import DEFAULT_CORPUS, fetch_jwks, make_server
+    from toolserver.tools import Tools
+
+    issuer = Issuer()  # `iss` stays the default identifier; it need not match the bound port
+    servers = []
+
+    def start(server):
+        servers.append(server)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        host, port = server.server_address[:2]
+        return f"http://{host}:{port}"
+
+    try:
+        issuer_url = start(make_issuer_server(issuer, port=0))
+        jwks = fetch_jwks(issuer_url + JWKS_PATH, attempts=1)
+        tools = Tools(DEFAULT_CORPUS)
+        with AuditLog.open(audit_path) as audit:
+            toolserver_url = start(make_server(tools=tools, jwks=jwks, issuer=issuer.issuer_url,
+                                               audience=issuer.audience, audit=audit, port=0))
+            try:
+                yield LocalLab(issuer_url, toolserver_url, tools)
+            finally:
+                for server in servers:  # stop serving before the audit file closes
+                    server.shutdown()
+    finally:
+        for server in servers:
+            server.server_close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Agent Identity Lab demo.")
+    parser.add_argument("--local", action="store_true",
+                        help="start the issuer and tool server in-process on 127.0.0.1")
+    parser.add_argument("--issuer-url", default="http://127.0.0.1:8001")
+    parser.add_argument("--toolserver-url", default="http://127.0.0.1:8002")
+    parser.add_argument("--audit-log", default=None,
+                        help="tool server audit file to check (read-only)")
+    args = parser.parse_args()
+
+    if args.local:
+        with tempfile.TemporaryDirectory() as tmp:
+            audit_path = Path(tmp) / "audit.jsonl"
+            with local_lab(audit_path) as lab:
+                code = run_demo(lab.issuer_url, lab.toolserver_url, audit_path=audit_path)
+    else:
+        code = run_demo(args.issuer_url, args.toolserver_url, audit_path=args.audit_log)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

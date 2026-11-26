@@ -27,3 +27,10 @@ Collected during Session 2.
 - **Several processes writing one audit file.** The lock in `AuditLog` only covers threads in one process.
 - **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
 - **Tick the SPEC.md checkboxes** for the merged items (allowlist, deny by default, audit log, CI).
+
+## Agents and tool server (from Sessions 3 + 4)
+- **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
+- **Real model through an env var** (D10), e.g. a provider package behind `LAB_MODEL`. Needs a dependency, which needs approval.
+- **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
+- **Pin the base image by digest** in the Dockerfile.
+- **Record tool errors in the audit log**, not just the authorization decision.
