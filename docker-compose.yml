@@ -1,0 +1,44 @@
+# Agent Identity Lab: issuer, tool server and both agents, on a private network.
+# No ports are published, so nothing is reachable from the host or outside.
+#   docker compose up --build --attach agents --exit-code-from agents
+name: agent-identity-lab
+
+x-healthcheck: &healthcheck
+  interval: 2s
+  timeout: 3s
+  retries: 15
+
+services:
+  issuer:
+    build: .
+    command: ["python", "-m", "issuer.server", "--host", "0.0.0.0",
+              "--issuer-url", "http://issuer:8001"]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/.well-known/jwks.json', timeout=2)"]
+
+  toolserver:
+    build: .
+    command: ["python", "-m", "toolserver.server", "--host", "0.0.0.0",
+              "--issuer-url", "http://issuer:8001", "--audit-log", "/audit/audit.jsonl"]
+    volumes:
+      - audit:/audit
+    depends_on:
+      issuer:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/healthz', timeout=2)"]
+
+  agents:
+    build: .
+    command: ["python", "-m", "agents.demo", "--issuer-url", "http://issuer:8001",
+              "--toolserver-url", "http://toolserver:8002", "--audit-log", "/audit/audit.jsonl"]
+    volumes:
+      - audit:/audit:ro
+    depends_on:
+      toolserver:
+        condition: service_healthy
+
+volumes:
+  audit:
