@@ -14,6 +14,13 @@ from typing import TextIO
 DECISIONS = ("allow", "deny")
 
 
+def _text(value) -> str | None:
+    """Caller-supplied values are logged as strings (repr if not one), or null."""
+    if value is None or isinstance(value, str):
+        return value
+    return repr(value)
+
+
 class AuditLog:
     def __init__(self, sink: TextIO, clock: Callable[[], float] = time.time):
         self._sink = sink
@@ -24,18 +31,26 @@ class AuditLog:
     def open(cls, path, clock: Callable[[], float] = time.time) -> "AuditLog":
         return cls(open(path, "a", encoding="utf-8"), clock=clock)
 
+    def close(self) -> None:
+        self._sink.close()
+
+    def __enter__(self) -> "AuditLog":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
     def record(self, agent, tool, decision: str, reason: str) -> None:
         if decision not in DECISIONS:
             raise ValueError(f"decision must be one of {DECISIONS}")
         entry = {
             "time": datetime.fromtimestamp(self._clock(), timezone.utc).isoformat(),
-            "agent": agent,
-            "tool": tool,
+            "agent": _text(agent),
+            "tool": _text(tool),
             "decision": decision,
             "reason": reason,
         }
-        # default=repr: a non-JSON tool value from a caller is logged, not a crash.
-        line = json.dumps(entry, ensure_ascii=True, default=repr) + "\n"
+        line = json.dumps(entry, ensure_ascii=True, allow_nan=False) + "\n"
         with self._lock:
             self._sink.write(line)
             self._sink.flush()

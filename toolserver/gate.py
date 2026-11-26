@@ -12,6 +12,7 @@ from toolserver.audit import AuditLog
 from toolserver.auth import AuthError, require_scope, token_from_header, verify_token
 
 AUDIT_UNAVAILABLE = "audit_unavailable"
+INTERNAL_ERROR = "internal_error"
 
 
 class CallDenied(Exception):
@@ -43,6 +44,18 @@ def authorize_call(
     clock: Callable[[], float] = time.time,
 ) -> dict:
     """Return the verified claims if `tool` may run, else raise CallDenied."""
+    try:
+        return _authorize(auth_header, tool, jwks=jwks, issuer=issuer, audience=audience,
+                          audit=audit, clock=clock)
+    except CallDenied:
+        raise
+    except Exception as exc:
+        # Anything unexpected is still a logged deny, never an unlogged crash.
+        _log(audit, None, tool, "deny", INTERNAL_ERROR)
+        raise CallDenied(INTERNAL_ERROR) from exc
+
+
+def _authorize(auth_header, tool, *, jwks, issuer, audience, audit, clock) -> dict:
     try:
         token = token_from_header(auth_header)
         claims = verify_token(token, jwks=jwks, issuer=issuer, audience=audience, clock=clock)

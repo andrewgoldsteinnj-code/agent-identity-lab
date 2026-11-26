@@ -1,0 +1,1 @@
+- MCP server wiring for `toolserver/` (needs the MCP SDK, a new dependency: ask first).

@@ -69,8 +69,8 @@ def test_record_rejects_unknown_decision(audit, decision):
 def test_open_appends_to_file(tmp_path):
     path = tmp_path / "audit.jsonl"
     path.write_text('{"earlier": true}\n')
-    log = AuditLog.open(path, clock=lambda: FIXED)
-    log.record("writer", "publish", "allow", "allowed")
+    with AuditLog.open(path, clock=lambda: FIXED) as log:
+        log.record("writer", "publish", "allow", "allowed")
     lines = path.read_text().splitlines()
     assert len(lines) == 2
     assert json.loads(lines[1])["tool"] == "publish"
@@ -201,3 +201,44 @@ def test_denied_call_stays_denied_if_audit_cannot_be_written(verify_kwargs):
     broken = AuditLog(_BrokenSink(), clock=lambda: FIXED)
     with pytest.raises(CallDenied):
         authorize_call(None, "search_docs", **verify_kwargs, audit=broken)
+
+
+# --- review regressions -----------------------------------------------------------------
+
+
+def _strict(line):
+    def no_constants(c):
+        raise ValueError(c)
+    return json.loads(line, parse_constant=no_constants)
+
+
+@pytest.mark.parametrize("header", [123, b"Bearer x", ["Bearer x"]])
+def test_non_string_header_is_denied_and_logged(call, sink, header):
+    with pytest.raises(CallDenied):
+        call(header, "search_docs")
+    (line,) = _lines(sink)
+    assert (line["agent"], line["decision"]) == (None, "deny")
+
+
+def test_unexpected_error_in_verification_is_denied_and_logged(issuer, sink, audit):
+    header = _bearer(issuer, "researcher", ["tools:read"])
+    with pytest.raises(CallDenied) as exc:
+        authorize_call(header, "search_docs", jwks=None, issuer="x", audience="y", audit=audit)
+    assert exc.value.reason == "internal_error"
+    (line,) = _lines(sink)
+    assert (line["decision"], line["reason"]) == ("deny", "internal_error")
+
+
+@pytest.mark.parametrize("tool", [float("nan"), float("inf"), 5, None, {"a": 1}])
+def test_non_string_tool_is_logged_as_strict_json(audit, sink, tool):
+    audit.record("researcher", tool, "deny", "unknown_tool")
+    (raw,) = sink.getvalue().splitlines()
+    line = _strict(raw)
+    assert line["tool"] is None or isinstance(line["tool"], str)
+
+
+def test_audit_log_can_be_closed(tmp_path):
+    path = tmp_path / "audit.jsonl"
+    with AuditLog.open(path, clock=lambda: FIXED) as log:
+        log.record("writer", "publish", "allow", "allowed")
+    assert len(path.read_text().splitlines()) == 1
