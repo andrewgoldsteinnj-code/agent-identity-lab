@@ -268,7 +268,10 @@ def test_body_read_timeout_is_400_and_logged(tools, verify_kwargs, sink):
         host, port = server.server_address[:2]
         with socket.create_connection((host, port), timeout=5) as conn:
             conn.sendall(b"POST /call HTTP/1.1\r\nHost: lab\r\nContent-Length: 100\r\n\r\n{\"tool\"")
-            reply = conn.recv(4096).decode()
+            raw = b""
+            while chunk := conn.recv(4096):  # headers and body can arrive separately
+                raw += chunk
+            reply = raw.decode()
         assert reply.startswith("HTTP/1.0 400") or reply.startswith("HTTP/1.1 400")
         assert "body not received" in reply
         (line,) = _lines(sink)
