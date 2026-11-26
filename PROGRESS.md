@@ -17,7 +17,8 @@
 ### 2026-11-26: Housekeeping
 - Branch commits re-authored with the GitHub noreply email and force-pushed before merge. The repo-local git config uses the noreply address.
 - DECISIONS D2 corrected: andrewgoldsteinnj-code is a user account, not an organization.
-- Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and both GitHub-made merge commits (5028e89, cbb5b0a). Rewriting main is Andrew's call.
+- PROGRESS.md and NEXT.md updated after Session 1 (merged as PR #4, 2bf4760).
+- Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and every GitHub-made merge commit so far (5028e89, cbb5b0a, 2bf4760, f6f2972). Rewriting main is Andrew's call.
 
 ### 2026-11-26: Session 2, tool allowlist + audit log (merged as PR #3, f6f2972)
 - `toolserver/policy.py`: tool registry (tool -> required scope) and per-agent allowlist. researcher: `search_docs`, `read_doc`. writer: `publish`. Deny by default with reasons `unknown_agent`, `unknown_tool`, `tool_not_allowed`. Exact, case-sensitive matching.
@@ -26,7 +27,8 @@
 - Tests written first and committed red (028b060: 28 failed, 20 errors, 40 passed; the 40 are Session 1's), then green. They include an unknown tool being denied and the researcher-calls-publish injection being denied and logged.
 - `/code-review` found 5 issues. 4 fixed with regression tests: non-string header or an unexpected error escaped the gate unlogged, a NaN tool value wrote invalid JSON, `AuditLog.open` had no way to close, and this file. 1 skipped: on an audit failure the caller sees `audit_unavailable` instead of the original deny reason (the call is still denied).
 - DECISIONS D6 to D8.
-- 98 tests pass locally (Python 3.13). CI green (tests + secret scan).
+- Two merges from main into the branch (0f505e4, 40fce68). The second one resolved PROGRESS/NEXT conflicts with PR #4.
+- 98 tests pass on main. CI green (tests + secret scan).
 
 ### 2026-11-26: Sessions 3 + 4, agents, injection attack, docker-compose (branch `agents`)
 - Done in one session at Andrew's request. Transport and model choices made with Andrew before starting (D9, D10).
@@ -54,7 +56,8 @@
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
 ## Next (proposed, not yet approved)
-Deadline Sun Nov 29.
+Deadline Sun Nov 29. Setup and Sessions 1 and 2 are merged. Sessions 3 + 4 are on branch `agents` (PR #6), pending review.
 
-- **Sessions 3 + 4:** done on branch `agents`, pending review. Still open from SPEC: MCP transport (D9) and the optional real model (D10).
+- **Session 2b:** MCP transport. The tool server now speaks plain HTTP in front of `authorize_call` (D9). Swapping in MCP needs the `mcp` SDK dependency, which needs approval.
+- **Sessions 3 + 4:** done on branch `agents`. Still open from SPEC: the optional real model (D10).
 - **Session 5:** README.md (known limits, built with Claude Code and reviewed by Andrew Goldstein), THREAT_MODEL.md, final check against SPEC.md.

@@ -5,7 +5,7 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 ## Repo and GitHub settings (Andrew's to change)
 - **Branch protection on main.** The push deny rules in `.claude/settings.json` match on patterns and can be bypassed (`git -C . push ...`).
 - **"Keep my email addresses private"** in GitHub settings. GitHub-made merge commits used the real email.
-- **Delete the merged `setup` and `issuer` branches.**
+- **Delete the merged `setup`, `issuer`, `policy` and `progress-update` branches.**
 - **Create the five session issues on GitHub**, if wanted.
 
 ## Guardrails
@@ -18,6 +18,15 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 - **Issuer client authentication** (per-agent secret or mTLS). Today any local caller gets any agent's token.
 - **Key rotation with several `kid`s in the JWKS**, so a restart doesn't invalidate live tokens.
 - **Real Google-signed tokens** in place of simulated OIDC. Then drop the "simulated" label.
+
+## Tool server and audit log
+Collected during Session 2.
+- **Keep the original deny reason when the audit write fails.** Today the caller only sees `audit_unavailable`. This was the one /code-review finding left unfixed.
+- **Token `jti` in each audit line**, so a call can be traced back to the token that made it.
+- **Tamper-evident audit log**: each line carries a hash of the previous one, plus rotation. Today it's a plain append-only file.
+- **Several processes writing one audit file.** The lock in `AuditLog` only covers threads in one process.
+- **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
+- **Tick the SPEC.md checkboxes** for the merged items (allowlist, deny by default, audit log, CI).
 
 ## Agents and tool server (from Sessions 3 + 4)
 - **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
