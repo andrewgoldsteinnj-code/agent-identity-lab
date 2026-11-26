@@ -1,15 +1,35 @@
-"""The single check a tool call must pass: token, allowlist, scope. Every outcome is audited."""
+"""The single check a tool call must pass: token, allowlist, scope.
+
+Every outcome writes exactly one audit line. If the audit line cannot be
+written, the call is denied: nothing runs unlogged.
+"""
 
 import time
 from collections.abc import Callable
 
+from toolserver import policy
 from toolserver.audit import AuditLog
+from toolserver.auth import AuthError, require_scope, token_from_header, verify_token
+
+AUDIT_UNAVAILABLE = "audit_unavailable"
 
 
 class CallDenied(Exception):
     def __init__(self, reason: str):
         super().__init__(reason)
         self.reason = reason
+
+
+def _log(audit: AuditLog, agent, tool, decision: str, reason: str) -> None:
+    try:
+        audit.record(agent, tool, decision, reason)
+    except Exception as exc:
+        raise CallDenied(AUDIT_UNAVAILABLE) from exc
+
+
+def _deny(audit: AuditLog, agent, tool, reason: str):
+    _log(audit, agent, tool, "deny", reason)
+    raise CallDenied(reason)
 
 
 def authorize_call(
@@ -22,4 +42,23 @@ def authorize_call(
     audit: AuditLog,
     clock: Callable[[], float] = time.time,
 ) -> dict:
-    raise NotImplementedError
+    """Return the verified claims if `tool` may run, else raise CallDenied."""
+    try:
+        token = token_from_header(auth_header)
+        claims = verify_token(token, jwks=jwks, issuer=issuer, audience=audience, clock=clock)
+    except AuthError as exc:
+        # No verified identity: the claimed sub is not trusted, so agent is None.
+        _deny(audit, None, tool, exc.reason)
+
+    agent = claims["sub"]
+    decision = policy.check(agent, tool)
+    if not decision.allowed:
+        _deny(audit, agent, tool, decision.reason)
+
+    try:
+        require_scope(claims, policy.TOOLS[tool])
+    except AuthError as exc:
+        _deny(audit, agent, tool, exc.reason)
+
+    _log(audit, agent, tool, "allow", decision.reason)
+    return claims
