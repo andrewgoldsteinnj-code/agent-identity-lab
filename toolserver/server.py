@@ -1,7 +1,187 @@
-"""HTTP front end for the tool server. Stub."""
+"""HTTP front end for the tool server (stdlib, not MCP yet; see DECISIONS D9).
+
+Routes:
+  POST /call   {"tool": "<name>", "args": {...}}  with  Authorization: Bearer <jwt>
+  GET  /healthz
+
+Every POST /call writes exactly one audit line. A tool runs only after
+`authorize_call` allows it. Binds 127.0.0.1 by default.
+Run with: python -m toolserver.server
+"""
+
+import argparse
+import json
+import time
+import urllib.request
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER
+from toolserver.audit import AuditLog
+from toolserver.gate import CallDenied, authorize_call
+from toolserver.tools import ToolError, Tools
 
 MAX_BODY_BYTES = 16384
+INVALID_REQUEST = "invalid_request"
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CORPUS = [ROOT / "docs", ROOT / "attacks"]
+
+# on_decision(agent, tool, decision, reason): a hook for a readable console line.
+DecisionHook = Callable[[str | None, object, str, str], None]
 
 
-def make_server(**kwargs):
-    raise NotImplementedError
+def make_server(
+    *,
+    tools: Tools,
+    jwks: dict,
+    issuer: str,
+    audience: str,
+    audit: AuditLog,
+    host: str = "127.0.0.1",
+    port: int = 0,
+    clock: Callable[[], float] = time.time,
+    on_decision: DecisionHook | None = None,
+) -> ThreadingHTTPServer:
+    def report(agent, tool, decision, reason):
+        if on_decision is not None:
+            try:
+                on_decision(agent, tool, decision, reason)
+            except Exception:
+                pass  # a console hook must never change the outcome
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "lab-toolserver"
+        timeout = 10
+        sys_version = ""
+
+        def log_message(self, format, *args):
+            pass
+
+        def _send(self, status: int, body: dict) -> None:
+            data = json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path == "/healthz":
+                self._send(200, {"status": "ok"})
+            else:
+                self._send(404, {"error": "not_found"})
+
+        def _invalid(self, status: int, detail: str) -> None:
+            # Not a well-formed call, but still a request that reached /call: log it.
+            try:
+                audit.record(None, None, "deny", INVALID_REQUEST)
+            except Exception:
+                pass  # denied either way
+            report(None, None, "deny", INVALID_REQUEST)
+            self._send(status, {"decision": "deny", "reason": INVALID_REQUEST, "detail": detail})
+
+        def _read_call(self):
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                return None, (400, "Content-Length required")
+            if length > MAX_BODY_BYTES:
+                self.close_connection = True  # the body is left unread
+                return None, (413, "body too large")
+            if length <= 0:
+                return None, (400, "empty body")
+            try:
+                body = json.loads(self.rfile.read(length))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                return None, (400, "body must be JSON")
+            if not isinstance(body, dict) or not isinstance(body.get("tool"), str):
+                return None, (400, "body needs a string 'tool'")
+            args = body.get("args", {})
+            if not isinstance(args, dict):
+                return None, (400, "'args' must be an object")
+            return (body["tool"], args), None
+
+        def do_POST(self):
+            if self.path != "/call":
+                self._send(404, {"error": "not_found"})
+                return
+            call, error = self._read_call()
+            if error:
+                self._invalid(*error)
+                return
+            tool, args = call
+
+            try:
+                claims = authorize_call(self.headers.get("Authorization"), tool, jwks=jwks,
+                                        issuer=issuer, audience=audience, audit=audit,
+                                        clock=clock)
+            except CallDenied as denied:
+                report(denied.agent, tool, "deny", denied.reason)
+                self._send(403, {"decision": "deny", "reason": denied.reason})
+                return
+
+            report(claims["sub"], tool, "allow", "allowed")
+            try:
+                result = tools.run(tool, args)
+            except ToolError as exc:
+                self._send(400, {"decision": "allow", "error": exc.reason})
+                return
+            except Exception:
+                self._send(500, {"decision": "allow", "error": "tool_failed"})
+                return
+            self._send(200, {"decision": "allow", "reason": "allowed", "result": result})
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def fetch_jwks(url: str, attempts: int = 30, delay: float = 1.0) -> dict:
+    """Fetch the issuer's JWKS, retrying while the issuer starts up."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # lab-local only
+    last = None
+    for _ in range(attempts):
+        try:
+            with opener.open(url, timeout=5) as resp:
+                jwks = json.load(resp)
+            if isinstance(jwks, dict) and isinstance(jwks.get("keys"), list):
+                return jwks
+            last = ValueError("not a JWKS")
+        except OSError as exc:
+            last = exc
+        time.sleep(delay)
+    raise RuntimeError(f"could not fetch JWKS from {url}: {last}")
+
+
+def print_decision(agent, tool, decision, reason) -> None:
+    print(f"{agent or '-'} {tool or '-'} {decision.upper()} {reason}", flush=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Agent Identity Lab tool server (stdlib HTTP).")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8002)
+    parser.add_argument("--issuer-url", default=DEFAULT_ISSUER, help="expected token iss")
+    parser.add_argument("--jwks-url", default=None, help="default: <issuer-url>/.well-known/jwks.json")
+    parser.add_argument("--audience", default=DEFAULT_AUDIENCE)
+    parser.add_argument("--audit-log", default="audit.jsonl")
+    args = parser.parse_args()
+
+    issuer_url = args.issuer_url.rstrip("/")
+    jwks = fetch_jwks(args.jwks_url or issuer_url + "/.well-known/jwks.json")
+    with AuditLog.open(args.audit_log) as audit:
+        server = make_server(tools=Tools(DEFAULT_CORPUS), jwks=jwks, issuer=issuer_url,
+                             audience=args.audience, audit=audit, host=args.host,
+                             port=args.port, on_decision=print_decision)
+        print(f"Tool server on http://{args.host}:{args.port}, audit log {args.audit_log}",
+              flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+
+
+if __name__ == "__main__":
+    main()
