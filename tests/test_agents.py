@@ -82,3 +82,44 @@ def test_writer_publishes_its_draft_once():
     outcomes = run_agent(WriterModel(), client, task="draft body")
     assert [(o.tool, o.decision) for o in outcomes] == [("publish", "allow")]
     assert client.calls[0][1]["body"] == "draft body"
+
+
+# --- review regressions -----------------------------------------------------------------
+
+import json  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
+
+import pytest  # noqa: E402
+
+from agents.client import LabClient, LabError  # noqa: E402
+
+
+def _issuer_answering(body):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            data = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+@pytest.mark.parametrize("ttl", ["soon", None, float("nan"), True])
+def test_bad_expires_in_is_a_lab_error(ttl):
+    server = _issuer_answering({"access_token": "x", "expires_in": ttl})
+    try:
+        host, port = server.server_address[:2]
+        client = LabClient("researcher", f"http://{host}:{port}", "http://127.0.0.1:9")
+        with pytest.raises(LabError):
+            client.token()
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -65,3 +65,36 @@ def test_format_line_maps_reasons_and_keeps_unknown_ones():
     assert format_line(ToolOutcome("writer", "x", "deny", "weird_reason", None)).endswith("weird_reason")
     assert " ".join(format_line(ToolOutcome("writer", "publish", "allow", "allowed", {})).split()) \
         == "writer publish ALLOW"
+
+
+# --- review regressions -----------------------------------------------------------------
+
+
+def test_compose_publishes_no_ports_and_healthchecks_bypass_proxies():
+    text = (ROOT / "docker-compose.yml").read_text()
+    assert "ports:" not in text
+    assert "urlopen(" not in text
+    assert text.count("ProxyHandler({})") == 2
+
+
+def test_local_lab_shuts_servers_down_when_the_body_raises(tmp_path):
+    import threading
+    before = threading.active_count()
+    try:
+        with local_lab(tmp_path / "audit.jsonl"):
+            raise RuntimeError("boom")
+    except RuntimeError:
+        pass
+    for t in threading.enumerate():
+        if t is not threading.current_thread() and t.daemon:
+            t.join(timeout=2)
+    assert threading.active_count() <= before
+
+
+def test_demo_reports_unreadable_audit_log_as_fail(tmp_path):
+    out = io.StringIO()
+    with local_lab(tmp_path / "audit.jsonl") as lab:
+        code = run_demo(lab.issuer_url, lab.toolserver_url, out=out,
+                        audit_path=tmp_path / "missing" / "audit.jsonl")
+    assert code == 1
+    assert "FAIL: the audit log could not be read" in out.getvalue()

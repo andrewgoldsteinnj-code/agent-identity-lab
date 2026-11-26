@@ -18,3 +18,10 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 - **Issuer client authentication** (per-agent secret or mTLS). Today any local caller gets any agent's token.
 - **Key rotation with several `kid`s in the JWKS**, so a restart doesn't invalidate live tokens.
 - **Real Google-signed tokens** in place of simulated OIDC. Then drop the "simulated" label.
+
+## Agents and tool server (from Sessions 3 + 4)
+- **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
+- **Real model through an env var** (D10), e.g. a provider package behind `LAB_MODEL`. Needs a dependency, which needs approval.
+- **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
+- **Pin the base image by digest** in the Dockerfile.
+- **Record tool errors in the audit log**, not just the authorization decision.

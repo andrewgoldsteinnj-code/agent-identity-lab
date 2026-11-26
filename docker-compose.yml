@@ -15,7 +15,7 @@ services:
               "--issuer-url", "http://issuer:8001"]
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/.well-known/jwks.json', timeout=2)"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:8001/.well-known/jwks.json', timeout=2)"]
 
   toolserver:
     build: .
@@ -28,7 +28,7 @@ services:
         condition: service_healthy
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/healthz', timeout=2)"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:8002/healthz', timeout=2)"]
 
   agents:
     build: .

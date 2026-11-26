@@ -3,7 +3,9 @@
 Lab-local only: env proxies are ignored, and nothing here talks to outside hosts.
 """
 
+import http.client
 import json
+import math
 import time
 import urllib.error
 import urllib.request
@@ -50,7 +52,8 @@ class LabClient:
                 return exc.code, json.load(exc)
             except (json.JSONDecodeError, UnicodeDecodeError) as bad:
                 raise LabError(f"{url} answered {exc.code} without JSON") from bad
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        except (OSError, http.client.HTTPException, json.JSONDecodeError,
+                UnicodeDecodeError) as exc:
             raise LabError(f"{url}: {exc}") from exc
 
     def token(self) -> str:
@@ -60,8 +63,11 @@ class LabClient:
         token = body.get("access_token") if isinstance(body, dict) else None
         if status != 200 or not isinstance(token, str):
             raise LabError(f"issuer refused a token for {self.agent!r} ({status})")
+        ttl = body.get("expires_in")
+        if isinstance(ttl, bool) or not isinstance(ttl, (int, float)) or not math.isfinite(ttl):
+            raise LabError("issuer sent a token without a numeric expires_in")
         self._token = token
-        self._expires_at = self._clock() + float(body.get("expires_in", 0))
+        self._expires_at = self._clock() + ttl
         return token
 
     def call(self, tool: str, args: dict) -> ToolOutcome:

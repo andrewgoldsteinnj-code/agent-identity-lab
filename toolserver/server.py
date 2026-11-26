@@ -147,7 +147,7 @@ def fetch_jwks(url: str, attempts: int = 30, delay: float = 1.0) -> dict:
             if isinstance(jwks, dict) and isinstance(jwks.get("keys"), list):
                 return jwks
             last = ValueError("not a JWKS")
-        except OSError as exc:
+        except (OSError, ValueError) as exc:  # ValueError covers bad JSON
             last = exc
         time.sleep(delay)
     raise RuntimeError(f"could not fetch JWKS from {url}: {last}")

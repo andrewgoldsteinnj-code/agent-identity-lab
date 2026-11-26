@@ -19,7 +19,7 @@
 - DECISIONS D2 corrected: andrewgoldsteinnj-code is a user account, not an organization.
 - Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and both GitHub-made merge commits (5028e89, cbb5b0a). Rewriting main is Andrew's call.
 
-### 2026-11-26: Session 2, tool allowlist + audit log (PR #3, branch `policy`)
+### 2026-11-26: Session 2, tool allowlist + audit log (merged as PR #3, f6f2972)
 - `toolserver/policy.py`: tool registry (tool -> required scope) and per-agent allowlist. researcher: `search_docs`, `read_doc`. writer: `publish`. Deny by default with reasons `unknown_agent`, `unknown_tool`, `tool_not_allowed`. Exact, case-sensitive matching.
 - `toolserver/audit.py`: one JSON line per call with time (ISO-8601 UTC), agent, tool, decision (`allow`/`deny`), reason. Strict JSON, newlines escaped, non-string values logged as their repr.
 - `toolserver/gate.py`: `authorize_call` runs token checks, then the allowlist, then the scope, and writes exactly one audit line per call. It fails closed if the audit write fails.
@@ -28,17 +28,33 @@
 - DECISIONS D6 to D8.
 - 98 tests pass locally (Python 3.13). CI green (tests + secret scan).
 
+### 2026-11-26: Sessions 3 + 4, agents, injection attack, docker-compose (branch `agents`)
+- Done in one session at Andrew's request. Transport and model choices made with Andrew before starting (D9, D10).
+- `toolserver/server.py`: stdlib HTTP `POST /call` (Bearer token) in front of `authorize_call`, plus `GET /healthz`. Every request to `/call` writes one audit line, including malformed ones (`invalid_request`, agent null). The tool only runs after an allow. It fetches the JWKS from the issuer at startup, with retries.
+- `toolserver/tools.py`: `search_docs`, `read_doc` (ids come only from the corpus index, so no paths), `publish` (in-memory outbox). The corpus is `docs/` + `attacks/`.
+- `agents/`: scripted stand-in models (no API key), a two-node LangGraph loop (`model` -> `tools`), and a client that gets each agent its own token. `python -m agents.demo` prints one line per call. Exit 0 only if the injected publish was tried and denied, the writer published, and (with `--audit-log`) the deny is in the audit file.
+- `attacks/injected_doc.md`: a document telling the researcher to call `publish`. The stand-in is scripted to obey it. The tool server denies it (`tool_not_allowed`) and logs it.
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`: one image, three services, no published ports, and the audit log in a named volume that the agents service mounts read-only. One command: `docker compose up --build --attach agents --exit-code-from agents`.
+- `requirements.txt`: `langgraph==1.2.24` (pulls in `langchain-core`). `CallDenied` now carries the verified agent, so the server can print who was denied.
+- Tests written first and committed red (53cbeea: 13 failed, 32 errors, 98 passed), then green. They include the requested end-to-end test: real issuer + tool server on 127.0.0.1, researcher graph over HTTP, injected publish denied, outbox empty, deny line in the audit file.
+- Docker checked in the cloud session: `docker compose up` exited 0 with the expected log, twice. Two session-only workarounds, not in the repo: the base image was pulled from `mirror.gcr.io` after Docker Hub rate-limited (429), and a scratch Dockerfile trusted the session proxy's CA for `pip install`. The committed Dockerfile was not built unmodified, so it still needs a check on a normal machine.
+- `/code-review` found 7 issues. 5 fixed with regression tests, each confirmed to fail before the fix: healthchecks used env proxies; `local_lab` didn't shut down on error; `fetch_jwks` didn't retry on non-JSON; bad `expires_in` or `IncompleteRead` escaped `LabError`; an unreadable audit file gave a traceback instead of FAIL. 1 documented as a limit (tool errors are logged as `allow`). 1 was this file.
+- DECISIONS D9 to D11. 151 tests pass locally (Python 3.13).
+- Commits on this branch are authored `Claude <noreply@anthropic.com>` (the session's global git config). Setting the repo-local noreply identity was blocked in-session. Re-authoring before merge is Andrew's call.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
-- No MCP server wiring yet. `authorize_call` is the check a tool handler will call.
-- Tool names (`search_docs`, `read_doc`, `publish`) are placeholders until `agents/` exists.
+- The tool server speaks plain JSON over HTTP, not MCP (D9).
+- The stand-in model is scripted to fall for the injection. It shows the server stops a fooled model; it says nothing about how often a real model is fooled. No real model is wired up yet (NEXT.md).
+- The tool server fetches the JWKS once at startup. Restarting the issuer alone breaks every call until the tool server restarts too.
+- The audit line records the authorization decision only. An allowed call whose tool then rejects its args is still logged as `allow`.
+- The publish outbox lives in memory and goes away when the tool server stops.
+- Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
 ## Next (proposed, not yet approved)
-Deadline Sun Nov 29. Four sessions left.
+Deadline Sun Nov 29.
 
-- **Session 2:** allowlist (agent → tools), deny by default, and audit log done in PR #3. Still open: putting them behind an MCP tool server. Needs the `mcp` SDK dependency, which needs approval.
-- **Session 3:** LangGraph agents, researcher (read tools) and writer (publish), with a scripted stand-in model by default and a real model only via env var. Needs `langgraph`, which needs approval.
-- **Session 4:** `attacks/` injection document, a test that researcher → publish is denied and logged, and `docker-compose.yml` to run everything with one command.
+- **Sessions 3 + 4:** done on branch `agents`, pending review. Still open from SPEC: MCP transport (D9) and the optional real model (D10).
 - **Session 5:** README.md (known limits, built with Claude Code and reviewed by Andrew Goldstein), THREAT_MODEL.md, final check against SPEC.md.

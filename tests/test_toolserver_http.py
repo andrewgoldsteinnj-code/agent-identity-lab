@@ -215,3 +215,24 @@ def test_every_call_writes_exactly_one_audit_line(issuer, base_url, sink):
     _call(base_url, w, "publish", {"title": "t", "body": "b"})
     _call(base_url, None, "read_doc", {"doc_id": "alpha"})
     assert len(_lines(sink)) == 4
+
+
+def test_fetch_jwks_retries_after_a_non_json_reply(monkeypatch):
+    from toolserver import server as srv
+
+    replies = [b"<html>starting</html>", b'{"keys": []}']
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+    class Opener:
+        def open(self, url, timeout):
+            return Resp(replies.pop(0))
+
+    monkeypatch.setattr(srv.urllib.request, "build_opener", lambda *a: Opener())
+    monkeypatch.setattr(srv.time, "sleep", lambda s: None)
+    assert srv.fetch_jwks("http://issuer/jwks", attempts=3) == {"keys": []}

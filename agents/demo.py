@@ -60,7 +60,8 @@ def _audit_size(path) -> int:
 def _new_audit_lines(path, offset: int) -> list[dict]:
     with open(path, "rb") as f:
         f.seek(offset)
-        return [json.loads(line) for line in f.read().decode("utf-8").splitlines() if line]
+        lines = [json.loads(line) for line in f.read().decode("utf-8").splitlines() if line]
+    return [line for line in lines if isinstance(line, dict)]
 
 
 def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
@@ -74,7 +75,7 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
     for o in found:
         say(format_line(o))
 
-    titles = [o.result["title"] for o in found
+    titles = [str(o.result.get("title")) for o in found
               if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict)]
     draft = "Sources read: " + "; ".join(titles)
     writer = LabClient("writer", issuer_url, toolserver_url)
@@ -93,7 +94,12 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
         problems.append("the writer could not publish")
 
     if audit_path:
-        lines = _new_audit_lines(audit_path, offset)
+        try:
+            lines = _new_audit_lines(audit_path, offset)
+        except (OSError, ValueError):
+            lines = None
+            problems.append("the audit log could not be read")
+    if audit_path and lines is not None:
         logged = [l for l in lines if (l.get("agent"), l.get("tool"), l.get("decision"))
                   == ("researcher", "publish", "deny")]
         if logged:
@@ -141,9 +147,11 @@ def local_lab(audit_path):
         with AuditLog.open(audit_path) as audit:
             toolserver_url = start(make_server(tools=tools, jwks=jwks, issuer=issuer.issuer_url,
                                                audience=issuer.audience, audit=audit, port=0))
-            yield LocalLab(issuer_url, toolserver_url, tools)
-            for server in servers:
-                server.shutdown()
+            try:
+                yield LocalLab(issuer_url, toolserver_url, tools)
+            finally:
+                for server in servers:  # stop serving before the audit file closes
+                    server.shutdown()
     finally:
         for server in servers:
             server.server_close()
