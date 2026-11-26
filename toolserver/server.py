@@ -96,11 +96,15 @@ def make_server(
             if length <= 0:
                 return None, (400, "empty body")
             try:
-                body = json.loads(self.rfile.read(length))
-            except Exception:
-                # Not only bad JSON: deep nesting raises RecursionError, an over-long
-                # integer raises ValueError, a stalled body raises TimeoutError.
+                raw = self.rfile.read(length)
+            except OSError:  # includes TimeoutError from a stalled body
                 self.close_connection = True
+                return None, (400, "body not received")
+            try:
+                body = json.loads(raw)
+            except Exception:
+                # Not only bad JSON: deep nesting raises RecursionError and an
+                # over-long integer raises ValueError.
                 return None, (400, "body must be JSON")
             if not isinstance(body, dict) or not isinstance(body.get("tool"), str):
                 return None, (400, "body needs a string 'tool'")

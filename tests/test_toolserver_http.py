@@ -270,6 +270,7 @@ def test_body_read_timeout_is_400_and_logged(tools, verify_kwargs, sink):
             conn.sendall(b"POST /call HTTP/1.1\r\nHost: lab\r\nContent-Length: 100\r\n\r\n{\"tool\"")
             reply = conn.recv(4096).decode()
         assert reply.startswith("HTTP/1.0 400") or reply.startswith("HTTP/1.1 400")
+        assert "body not received" in reply
         (line,) = _lines(sink)
         assert (line["decision"], line["reason"]) == ("deny", "invalid_request")
     finally:
@@ -292,6 +293,28 @@ def test_invalid_request_is_denied_with_audit_unavailable_if_audit_fails(tools, 
         status, body = _raw(f"http://{host}:{port}/call", b"not json",
                             {"Content-Type": "application/json"})
         assert (status, body["decision"], body["reason"]) == (400, "deny", "audit_unavailable")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_unread_body_is_not_parsed_as_a_second_request(tools, verify_kwargs, sink):
+    # Guard: the server speaks HTTP/1.0, so it closes after one request even if
+    # the client asks for keep-alive. Leftover body bytes can't become a request.
+    import socket
+    server = _serve(tools, verify_kwargs, AuditLog(sink), timeout=1)
+    try:
+        host, port = server.server_address[:2]
+        hidden = b'POST /call HTTP/1.0\r\nContent-Length: 2\r\n\r\n{}'
+        first = (b"POST /call HTTP/1.0\r\nConnection: keep-alive\r\n"
+                 b"Transfer-Encoding: chunked\r\n\r\n")  # no Content-Length
+        with socket.create_connection((host, port), timeout=5) as conn:
+            conn.sendall(first + hidden)
+            replies = b""
+            while chunk := conn.recv(4096):
+                replies += chunk
+        assert replies.count(b"HTTP/1.0 400") == 1
+        assert len(_lines(sink)) == 1
     finally:
         server.shutdown()
         server.server_close()
