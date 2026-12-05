@@ -24,7 +24,6 @@ Collected during Session 2.
 - **Token `jti` in each audit line**, so a call can be traced back to the token that made it.
 - **Tamper-evident audit log**: each line carries a hash of the previous one, plus rotation. Today it's a plain append-only file.
 - **Several processes writing one audit file.** The lock in `AuditLog` only covers threads in one process.
-- **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
 
 ## Agents and tool server (from Sessions 3 + 4)
 - **Real model through an env var** (D10), e.g. a provider package behind `LAB_MODEL`. Needs a dependency, which needs approval.

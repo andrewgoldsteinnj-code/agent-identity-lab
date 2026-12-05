@@ -65,7 +65,9 @@ def _authorize(auth_header, tool, *, jwks, issuer, audience, audit, clock) -> di
         _deny(audit, None, tool, exc.reason)
 
     agent = claims["sub"]
-    decision = policy.check(agent, tool)
+    granted = claims.get("scope")
+    scopes = granted.split() if isinstance(granted, str) else []
+    decision = policy.check(agent, tool, scopes)
     if not decision.allowed:
         _deny(audit, agent, tool, decision.reason)
 

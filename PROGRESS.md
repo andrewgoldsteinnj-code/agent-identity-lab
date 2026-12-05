@@ -108,6 +108,11 @@
 - Checked by hand: issuer + `python -m toolserver.server` + `python -m agents.demo` exited 0 over MCP and over HTTP. `docker compose up --build --attach agents --exit-code-from agents` exited 0 over MCP, but only with the session's proxy CA added to a scratch copy of the Dockerfile (as in Session 5); the committed Dockerfile still hasn't been built unmodified.
 - SPEC: MCP box ticked.
 
+### 2026-12-05: Policy-as-code with Cedar (plan 0B3)
+- Package approved by Andrew on Dec 5. Vetting: `cedarpy` 4.12.2, Apache-2.0 (LICENSE file in k9securityio/cedar-py), released 2026-10-14, no dependencies, no OSV findings on Dec 5; lock regenerated on Python 3.12.
+- `toolserver/policies/lab.cedar` plus a schema; `toolserver/policy.py` asks Cedar and derives `AGENT_TOOLS` from the policy; the gate passes the token's scopes (D19).
+- Tests written first and committed red (e29b7ab: 13 failed), then green: 269 pass locally. Mutation check: a policy line letting the researcher publish failed 17 tests.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.

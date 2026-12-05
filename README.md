@@ -56,7 +56,7 @@ writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key fro
 | Path | What it is |
 |---|---|
 | `issuer/` | DEV-ONLY token issuer (simulated OIDC). Stdlib HTTP, binds 127.0.0.1 by default. |
-| `toolserver/` | Token checks, allowlist, audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Two front ends on one gate: MCP over streamable HTTP (`/mcp`, port 8003) and plain HTTP `POST /call` (port 8002). |
+| `toolserver/` | Token checks, the allowlist as a Cedar policy (`toolserver/policies/lab.cedar`), audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Two front ends on one gate: MCP over streamable HTTP (`/mcp`, port 8003) and plain HTTP `POST /call` (port 8002). |
 | `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
 | `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
 | `tests/` | pytest suite. |

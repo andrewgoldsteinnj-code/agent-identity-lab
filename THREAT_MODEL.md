@@ -117,11 +117,15 @@ its allowlist, a tool its token lacks the scope for, a near-miss name
 
 **How it is handled.** Two checks, both required (DECISIONS D7,
 `toolserver/gate.py:67-75`):
-1. The allowlist maps the token's `sub` to the tools it may call
-   (`toolserver/policy.py:25-38`). Unknown agents and unknown tools are denied.
-   Matching is exact and case-sensitive. The tables are read-only mappings.
-2. The token must hold the scope the tool needs. Scope matching is on whole
-   space-separated words, not substrings (`toolserver/auth.py:132-136`).
+1. A Cedar policy (`toolserver/policies/lab.cedar`, DECISIONS D19) permits each
+   agent its tools only when the token holds the tool's scope. Anything it
+   doesn't permit is denied. Unknown agents and unknown tools are denied before
+   Cedar is asked. Matching is exact and case-sensitive, and names reach Cedar
+   as entity ids, never as policy text. The policy validates against a schema
+   (`lab.cedarschema.json`).
+2. The gate then checks the scope again in Python (`toolserver/auth.py:132-136`),
+   as a second, independent check. Scope matching is on whole space-separated
+   words, not substrings.
 
 A researcher token that somehow carried `tools:publish` is still denied
 `publish`, because `publish` is not on the researcher's allowlist.
@@ -137,6 +141,10 @@ A researcher token that somehow carried `tools:publish` is still denied
 - `tests/test_policy.py::test_tool_match_is_exact`
 - `tests/test_policy.py::test_agent_match_is_exact`
 - `tests/test_policy.py::test_policy_tables_are_read_only`
+- `tests/test_cedar_policy.py::test_cedar_checks_allowlist_and_scope_together`
+- `tests/test_cedar_policy.py::test_names_never_become_cedar_syntax`
+- `tests/test_cedar_policy.py::test_empty_policy_denies_everything`
+- `tests/test_cedar_policy.py::test_policy_validates_against_its_schema`
 - `tests/test_audit.py::test_scope_alone_does_not_grant_a_tool`
 - `tests/test_audit.py::test_allowlisted_tool_without_scope_is_denied_and_logged`
 - `tests/test_audit.py::test_unknown_agent_with_valid_token_is_denied_and_logged`
