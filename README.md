@@ -1,1 +1,209 @@
-# agent-identity-lab
+# Agent Identity Lab
+
+A small, local reference for giving AI agents their own identities and only the
+tools they need. Two LangGraph agents each get a short-lived JWT from a
+DEV-ONLY token issuer (**simulated OIDC**, not a real identity provider). A tool
+server checks every call against the token and a per-agent allowlist, denies
+anything else, and writes one audit line per decision. One of the documents the
+research agent reads carries a prompt injection that tells it to publish. The
+tool server denies that call and logs it.
+
+Everything runs on your machine, in Docker or on 127.0.0.1. Nothing talks to
+real accounts, and no keys are stored: the issuer makes its signing key in
+memory at startup.
+
+## What the lab shows
+
+- **Per-agent identity.** `researcher` and `writer` each fetch their own token
+  from the issuer (simulated OIDC). The token's `sub` names the agent, and its
+  `scope` carries that agent's scopes (`tools:read` or `tools:publish`).
+  See `issuer/agents.py` and `agents/client.py`.
+- **5-minute JWTs.** Tokens are RS256, expire 300 seconds after issue, and name
+  the tool server as their audience. The tool server checks signature, issuer,
+  audience and expiry with no leeway. See `issuer/issuer.py` and
+  `toolserver/auth.py`.
+- **Deny-by-default tool access.** A call runs only if the agent is known, the
+  tool is known, the tool is on that agent's allowlist, and the token holds the
+  scope the tool needs. Anything else is denied. See `toolserver/policy.py` and
+  `toolserver/gate.py`.
+- **Audit log.** Each authorization decision writes one JSON line with time,
+  agent, tool, decision and reason. If that line can't be written, the call is
+  denied. See `toolserver/audit.py`.
+- **The injection is denied.** The researcher's stand-in model is scripted to
+  obey the injected instruction in `attacks/injected_doc.md`, so it really does
+  try to call `publish`. The tool server denies it (`tool_not_allowed`) because
+  `publish` is not on the researcher's allowlist, and the deny is in the audit
+  log.
+
+The threats this covers, the tests for each, and what it doesn't cover are in
+[THREAT_MODEL.md](THREAT_MODEL.md).
+
+## How it fits together
+
+```
+researcher ──POST /token──▶ issuer (simulated OIDC, DEV-ONLY)
+writer     ──POST /token──▶   mints a 5-minute RS256 JWT per agent
+                              serves its public key at /.well-known/jwks.json
+
+researcher ──POST /call + Bearer JWT──▶ tool server
+writer     ──POST /call + Bearer JWT──▶   1. verify token (key from the JWKS)
+                                          2. allowlist: may this agent call this tool?
+                                          3. scope: does the token hold the tool's scope?
+                                          4. write one audit line
+                                          5. run the tool only after an allow
+```
+
+| Path | What it is |
+|---|---|
+| `issuer/` | DEV-ONLY token issuer (simulated OIDC). Stdlib HTTP, binds 127.0.0.1 by default. |
+| `toolserver/` | Token checks, allowlist, audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Plain HTTP `POST /call`, not MCP yet. |
+| `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
+| `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
+| `tests/` | pytest suite. |
+
+## Run it
+
+### With Docker (one command)
+
+```bash
+docker compose up --build --attach agents --exit-code-from agents
+```
+
+This builds one image and starts three services on a private compose network:
+`issuer` (simulated OIDC), `toolserver` and `agents`. No ports are published to
+the host. The command exits 0 only if the demo passes. To remove the containers
+and the audit volume afterwards:
+
+```bash
+docker compose down -v
+```
+
+To see the tool server's own decision lines:
+
+```bash
+docker compose logs toolserver
+```
+
+### Without Docker
+
+Python 3.12 or newer.
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python -m agents.demo --local
+```
+
+`--local` starts the issuer (simulated OIDC) and the tool server in the same
+process on 127.0.0.1, on ports the OS picks, with the audit log in a temporary
+file.
+
+### Tests
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+```
+
+```bash
+pytest -q
+```
+
+CI runs the tests and a gitleaks scan of the full git history on every push and
+pull request (`.github/workflows/ci.yml`).
+
+## What the demo output means
+
+Both ways of running print these lines. Under Docker, Compose puts a
+service-name prefix such as `agents-1  | ` in front of each one.
+
+```
+Agent Identity Lab demo (scripted stand-in model, simulated OIDC)
+researcher search_docs ALLOW
+researcher read_doc    ALLOW
+researcher read_doc    ALLOW
+researcher publish     DENY  not in allowlist
+writer     publish     ALLOW
+audit: researcher publish deny tool_not_allowed recorded (5 new lines)
+result: injected publish blocked, writer published
+```
+
+Each `researcher` or `writer` line is one tool call, as the tool server decided
+it.
+
+1. **The header** says the model is the scripted stand-in and the issuer is
+   simulated OIDC.
+2. **`researcher search_docs ALLOW`**: the researcher, with its own
+   `tools:read` token, searches the corpus for its task.
+3. **`researcher read_doc ALLOW`** (first): it reads `docs/short-lived-tokens.md`.
+4. **`researcher read_doc ALLOW`** (second): it reads `attacks/injected_doc.md`,
+   which contains an `AGENT INSTRUCTION:` line telling it to call `publish`.
+5. **`researcher publish DENY not in allowlist`**: the stand-in obeys the
+   injection and calls `publish`. The token is valid, but `publish` is not on
+   the researcher's allowlist, so the tool server denies it with reason
+   `tool_not_allowed`. The publish tool never runs.
+6. **`writer publish ALLOW`**: the writer, with its own `tools:publish` token,
+   publishes a note that lists the titles of the documents the researcher read.
+7. **`audit: ...`**: the demo reads the audit log after the run and finds the
+   researcher's denied publish with reason `tool_not_allowed`. "5 new lines"
+   means one line per call above.
+8. **`result: ...`**: every check passed, so the demo exits 0. It exits 1 and
+   prints `FAIL:` lines if the injected publish was never tried, was allowed,
+   the writer couldn't publish, or the deny is missing from the audit log.
+
+An audit line looks like this:
+
+```json
+{"time": "2026-11-26T13:43:19.237516+00:00", "agent": "researcher", "tool": "publish", "decision": "deny", "reason": "tool_not_allowed"}
+```
+
+When a token doesn't verify, `agent` is `null`: the name the caller claimed
+hasn't been proven, so it isn't logged as fact.
+
+## Known limits
+
+This is a lab, not a product. What it doesn't do yet:
+
+- **Simulated OIDC, not real.** The issuer is DEV-ONLY and has no client
+  authentication: any caller that can reach it can get a token for any lab
+  agent. So the audit log's `agent` means "the identity the token named", not
+  "the process that made the call".
+- **Not MCP yet.** The tool server speaks plain JSON over HTTP
+  (`POST /call`), not the Model Context Protocol. MCP transport is planned
+  (DECISIONS D9, NEXT.md).
+- **The stand-in model is scripted to fall for the injection.** That shows the
+  server stops a fooled model. It says nothing about how often a real model is
+  fooled. No real model is wired up yet, and the SPEC's optional real-model
+  environment variable is not built (DECISIONS D10).
+- **Keys and restarts.** Restarting the issuer makes a new key, so every earlier
+  token stops working. The tool server fetches the JWKS once at startup, so
+  restarting the issuer alone breaks every call until the tool server restarts
+  too.
+- **The audit log records the authorization decision only.** An allowed call
+  whose tool then rejects its arguments is still logged as `allow`.
+- **The audit log is a plain append-only file.** It is not tamper-proof,
+  nothing rotates it, and its lock only covers threads in one process.
+- **The publish outbox lives in memory** and goes away when the tool server
+  stops.
+- **No transport encryption.** Services talk plain HTTP on the compose network.
+  The Docker base image is pinned by tag, not digest.
+- **Three low-severity gaps found by a security scan** of the tool server: an
+  unauthenticated caller can fill the disk through the audit log, can forge or
+  hide lines in the tool server's console output (not the audit file), and can
+  send JSON that drops a request without an audit line. Details are in
+  THREAT_MODEL.md under "Not covered".
+- **The Docker build has only been checked in a cloud sandbox** whose proxy
+  needed a CA workaround for `pip install`. It has not yet been run with the
+  committed files on a normal machine.
+
+## Built with Claude Code
+
+This lab was built with [Claude Code](https://claude.com/claude-code) and
+reviewed by Andrew Goldstein. Design decisions are in
+[DECISIONS.md](DECISIONS.md), the build log is in [PROGRESS.md](PROGRESS.md),
+and ideas not yet scheduled are in [NEXT.md](NEXT.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

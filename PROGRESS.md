@@ -18,7 +18,7 @@
 - Branch commits re-authored with the GitHub noreply email and force-pushed before merge. The repo-local git config uses the noreply address.
 - DECISIONS D2 corrected: andrewgoldsteinnj-code is a user account, not an organization.
 - PROGRESS.md and NEXT.md updated after Session 1 (merged as PR #4, 2bf4760).
-- Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and every GitHub-made merge commit so far (5028e89, cbb5b0a, 2bf4760, f6f2972). Rewriting main is Andrew's call.
+- Still carrying `[personal email removed]` on main: the Initial commit (f99b0a2) and every GitHub-made merge commit so far (5028e89, cbb5b0a, 2bf4760, f6f2972, f719448, fee1088). Rewriting main is Andrew's call.
 
 ### 2026-11-26: Session 2, tool allowlist + audit log (merged as PR #3, f6f2972)
 - `toolserver/policy.py`: tool registry (tool -> required scope) and per-agent allowlist. researcher: `search_docs`, `read_doc`. writer: `publish`. Deny by default with reasons `unknown_agent`, `unknown_tool`, `tool_not_allowed`. Exact, case-sensitive matching.
@@ -30,7 +30,7 @@
 - Two merges from main into the branch (0f505e4, 40fce68). The second one resolved PROGRESS/NEXT conflicts with PR #4.
 - 98 tests pass on main. CI green (tests + secret scan).
 
-### 2026-11-26: Sessions 3 + 4, agents, injection attack, docker-compose (branch `agents`)
+### 2026-11-26: Sessions 3 + 4, agents, injection attack, docker-compose (merged as PR #6, fee1088)
 - Done in one session at Andrew's request. Transport and model choices made with Andrew before starting (D9, D10).
 - `toolserver/server.py`: stdlib HTTP `POST /call` (Bearer token) in front of `authorize_call`, plus `GET /healthz`. Every request to `/call` writes one audit line, including malformed ones (`invalid_request`, agent null). The tool only runs after an allow. It fetches the JWKS from the issuer at startup, with retries.
 - `toolserver/tools.py`: `search_docs`, `read_doc` (ids come only from the corpus index, so no paths), `publish` (in-memory outbox). The corpus is `docs/` + `attacks/`.
@@ -44,7 +44,41 @@
 - DECISIONS D9 to D11. 151 tests pass locally (Python 3.13).
 - Commits on this branch are authored `Claude <noreply@anthropic.com>` (the session's global git config). Setting the repo-local noreply identity was blocked in-session. Re-authoring before merge is Andrew's call.
 
-### 2026-12-05: Secure repo template and CI blocking threshold (branch `claude/project-thread-g1ziuf`)
+### 2026-11-26: Session 5, README, threat model, final SPEC check (branch `docs`)
+- Plan agreed with Andrew before starting.
+- Final review before going public: SPEC check; secret, email and company-name search of the full history (only finding: the account email in commit metadata and in the Housekeeping entry above); a Claude Security scan (whole repo, medium effort, fee1088, verified): 3 LOW findings, F1 to F3, all in the tool server's handling of unauthenticated requests. None is in the parts that are vulnerable on purpose. F2 and F3 reproduced on 127.0.0.1 with a scratchpad script (not committed); F1 is from reading the code. Fixes are in NEXT.md.
+- `README.md`: what the lab shows, how it fits together, how to run it (compose, `--local`, tests), the demo output line by line, known limits (from this file, plus not MCP, the scripted stand-in, the scan findings, and the unverified Docker build), built with Claude Code and reviewed by Andrew Goldstein.
+- `THREAT_MODEL.md`: assets, trust boundaries (issuer, tool server, agents, documents, network), ten covered threats with code references and tests, and a "Not covered" list: the seven known gaps, injection passed between agents, replay inside the token lifetime, and scan findings F1 to F3. All 54 cited test ids were checked to exist and pass (`pytest -q` on those ids: 85 passed, counting parametrized cases).
+- Docker check, exactly as it happened:
+  1. `/etc/docker/daemon.json` did not exist, so the environment setup script that writes the mirror.gcr.io mirror had not run in this container. Writing the file by hand was refused by the session's permission check, so the daemon ran with no mirror.
+  2. `dockerd` started (Docker 29.9.3); `docker info` listed no registry mirror.
+  3. Run 1, committed files unmodified: `docker compose up --build --attach agents --exit-code-from agents` pulled `python:3.12-slim` from Docker Hub, then failed at `RUN pip install --no-cache-dir -r requirements.txt` (Dockerfile:8): `SSLCertVerificationError ... self-signed certificate in certificate chain` against pypi.org, then `No matching distribution found for PyJWT==2.15.1`. Exit 1.
+  4. Run 2, with a throwaway scratchpad Dockerfile (two added lines: copy `/root/.ccr/ca-bundle.crt` into the image and set `PIP_CERT` for `pip install`) and a scratchpad compose override pointing at it. Neither was committed; the repo Dockerfile is unchanged. Exit 0, with the expected log: `researcher search_docs ALLOW`, two `researcher read_doc ALLOW`, `researcher publish DENY not in allowlist`, `writer publish ALLOW`, `audit: researcher publish deny tool_not_allowed recorded (5 new lines)`, `result: injected publish blocked, writer published`.
+  5. `docker compose down -v` removed the containers, the audit volume and the network.
+  So the committed files still have not been built unmodified on a normal machine (NEXT.md).
+- `python -m agents.demo --local` exited 0 with the same lines.
+- Final SPEC check. Boxes ticked only where fully done:
+
+  | SPEC item | Status | Evidence |
+  |---|---|---|
+  | issuer/ (simulated OIDC, key at startup, 5-min JWTs, audience, scopes) | done | `issuer/keys.py:26-28`, `issuer/issuer.py:18,44-52`; `tests/test_tokens.py::test_token_lives_five_minutes` |
+  | toolserver/ checks signature, issuer, audience, expiry | done | `toolserver/auth.py:81-129`; `tests/test_tokens.py` |
+  | toolserver/ allowlist, deny by default | done | `toolserver/policy.py`, `toolserver/gate.py:67-75`; `tests/test_policy.py` |
+  | toolserver/ is an MCP tool server | **open** | Plain HTTP `POST /call` (D9). Box left unticked. |
+  | Audit log: every allowed and denied call recorded | partly done | `toolserver/audit.py`, `gate.py`; `tests/test_audit.py::test_every_gate_call_writes_exactly_one_line`. Scan F3: some malformed `/call` bodies leave no line. Box left unticked until F3 is fixed. |
+  | agents/: two LangGraph agents, researcher read-only, writer publishes, no API key | done | `agents/graph.py`, `agents/model.py`; `tests/test_agents.py` |
+  | agents/: real model optional through an env var | **open** | Not built (D10). Box left unticked. |
+  | attacks/: injection denied and logged | done | `attacks/injected_doc.md`; `tests/test_injection_e2e.py::test_injected_publish_by_researcher_is_denied_and_logged` |
+  | tests/: expired, wrong audience, wrong scope, missing token, injected call | done | `tests/test_tokens.py::test_expired_token_is_rejected`, `::test_wrong_audience_is_rejected`, `::test_wrong_scope_is_rejected`, `::test_missing_token_is_rejected`, `tests/test_audit.py::test_injected_publish_by_researcher_is_denied_and_logged` |
+  | docker-compose.yml: one command | partly done | Ran to exit 0 only with the scratchpad CA override (above). Box left unticked until an unmodified run passes. |
+  | README.md and THREAT_MODEL.md | done | This branch. |
+  | .github/workflows/: pytest and gitleaks on every push and PR | done | `.github/workflows/ci.yml`; CI green on fee1088. |
+
+- `/code-review` found 5 issues, all docs or comments. 4 fixed: THREAT_MODEL overstated when the JWKS is checked; the Audit log box was ticked despite F3; this entry was missing; the README didn't mention Compose's line prefix. 1 left as is (pre-existing): three code comments that overclaim (`toolserver/__init__.py:1`, `toolserver/server.py:7`, `docker-compose.yml:2`). They are in NEXT.md, since this session is docs only.
+- Housekeeping: added f719448 and fee1088 to the merge-commit list above. Added the `agents` and `claude/ecstatic-goldberg-cec9u7` branches to NEXT.md's delete list (none deleted). Removed the now-done "tick the SPEC.md checkboxes" item from NEXT.md.
+- No code or dependency changes. Commits on this branch are authored `Claude <noreply@anthropic.com>`, as in Sessions 3 + 4.
+
+### 2026-12-05: Secure repo template and CI blocking threshold (merged as PR #9)
 - Both approved by Andrew on Dec 5 (DECISIONS D13, D14).
 - `.github/CODEOWNERS`, `.github/dependabot.yml` (pip, Actions, Docker), `.github/pull_request_template.md` (dependency checklist), `SECURITY.md` (blocking table, known issues, how to add a dependency).
 - `requirements-lock.txt`: full pinned set from `pip freeze`. Checked to match a Python 3.12 resolve. CI installs from it. pytest pinned to 9.2.0.
@@ -73,8 +107,8 @@
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
 ## Next (proposed, not yet approved)
-Deadline Sun Nov 29. Setup and Sessions 1 and 2 are merged. Sessions 3 + 4 are on branch `agents` (PR #6), pending review.
+Deadline Sun Nov 29. Setup and Sessions 1 to 4 are merged. Session 5 is on branch `docs`, pending review.
 
 - **Session 2b:** MCP transport. The tool server now speaks plain HTTP in front of `authorize_call` (D9). Swapping in MCP needs the `mcp` SDK dependency, which needs approval.
-- **Sessions 3 + 4:** done on branch `agents`. Still open from SPEC: the optional real model (D10).
-- **Session 5:** README.md (known limits, built with Claude Code and reviewed by Andrew Goldstein), THREAT_MODEL.md, final check against SPEC.md.
+- **Sessions 3 + 4:** merged (PR #6). Still open from SPEC: the optional real model (D10).
+- **Session 5:** done on branch `docs`. Still open from SPEC: MCP transport, the real-model env var, the scan F3 fix (Audit log box), and an unmodified Docker run.

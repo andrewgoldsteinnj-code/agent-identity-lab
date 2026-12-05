@@ -5,7 +5,7 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 ## Repo and GitHub settings (Andrew's to change)
 - **Branch protection on main.** The push deny rules in `.claude/settings.json` match on patterns and can be bypassed (`git -C . push ...`).
 - **"Keep my email addresses private"** in GitHub settings. GitHub-made merge commits used the real email.
-- **Delete the merged `setup`, `issuer`, `policy` and `progress-update` branches.**
+- **Delete the merged `setup`, `issuer`, `policy`, `progress-update`, `agents` and `claude/ecstatic-goldberg-cec9u7` branches.**
 - **Create the five session issues on GitHub**, if wanted.
 
 ## Guardrails
@@ -25,7 +25,6 @@ Collected during Session 2.
 - **Tamper-evident audit log**: each line carries a hash of the previous one, plus rotation. Today it's a plain append-only file.
 - **Several processes writing one audit file.** The lock in `AuditLog` only covers threads in one process.
 - **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
-- **Tick the SPEC.md checkboxes** for the merged items (allowlist, deny by default, audit log, CI).
 
 ## Agents and tool server (from Sessions 3 + 4)
 - **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
@@ -33,6 +32,18 @@ Collected during Session 2.
 - **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
 - **Pin the base image by digest** in the Dockerfile.
 - **Record tool errors in the audit log**, not just the authorization decision.
+
+## From Session 5 (docs, security scan, final review)
+- **Cap or replace the logged tool name** (scan F1). Log only names in `policy.TOOLS` and a placeholder for anything else, so an unauthenticated caller can't add ~49 KB per request to the fail-closed audit log. Consider rate-limiting unauthenticated denies and rotating the file.
+- **Escape the tool name in console output** (scan F2). `print_decision` in `toolserver/server.py` prints it raw, so a newline forges a console line. Print `repr(tool)` or the JSON-escaped value.
+- **Catch every exception around `json.loads` in `/call`** (scan F3). Deep nesting (`RecursionError`) and integers over 4300 digits (`ValueError`) drop the request with no audit line. Route them to `invalid_request`, with a catch-all in `do_POST`. Also: `_invalid` swallows an audit-write failure, so a malformed request can be denied with no line. Then tick the Audit log box in SPEC.md.
+- **Fix two overstated code comments**: `toolserver/__init__.py:1` says "MCP tool server" (it is plain HTTP, D9), and `docker-compose.yml:2` says "nothing is reachable from the host" (on Linux the host can reach container bridge IPs). Also soften `docs/short-lived-tokens.md` ("the audit log can say who did what") and `toolserver/server.py:7` ("Every POST /call writes exactly one audit line", see F3).
+- **Check `jti`** so a token can't be replayed inside its 5 minutes.
+- **Show injection that travels between agents**: the writer's draft is built from what the researcher read (`agents/demo.py:78-82`), and the writer may publish. A demo and a mitigation (e.g. treating handed-over text as data, or a human check before publish) would round out THREAT_MODEL.md.
+- **Run the compose demo unmodified on a normal machine.** In the cloud session `pip install` in the image failed TLS behind the session proxy; it only passed with a scratchpad CA override. Then tick the docker-compose box in SPEC.md.
+- **Cloud environment setup script**: `/etc/docker/daemon.json` (the mirror.gcr.io registry mirror) was missing in the Session 5 container although the environment has a script that writes it.
+- **Repo-local git identity** with the GitHub noreply address, so session commits aren't authored by the global `Claude` identity.
+- **Run gitleaks locally across all branches and PR refs.** CI scans only the pushed ref's history.
 
 ## From the secure template session (Dec 5)
 - **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
