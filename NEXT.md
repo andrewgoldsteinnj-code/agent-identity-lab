@@ -11,7 +11,6 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 ## Guardrails
 - **PreToolUse hook that parses `git push` targets.** Sturdier than deny patterns for blocking pushes to main.
 - **Bash deny rules for reading secret files** (`cat .env*` and similar). The Read deny doesn't cover Bash.
-- **Pin pytest's version** in requirements-dev.txt.
 - **CI runs twice on PR branches** (push + pull_request). Could limit `push` to main.
 
 ## Identity
@@ -34,3 +33,9 @@ Collected during Session 2.
 - **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
 - **Pin the base image by digest** in the Dockerfile.
 - **Record tool errors in the audit log**, not just the authorization decision.
+
+## From the secure template session (Dec 5)
+- **Dockerfile installs from `requirements-lock.txt`**, so the image gets the same versions CI scans.
+- **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
+- **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
+- **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.

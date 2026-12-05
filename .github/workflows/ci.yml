@@ -17,7 +17,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install -r requirements-lock.txt -r requirements-dev.txt
       - run: pytest -q
 
   secret-scan:
@@ -38,3 +38,35 @@ jobs:
           tar xzf "${tarball}" gitleaks
       - name: Scan full git history
         run: ./gitleaks git --redact -v .
+
+  dependency-scan:
+    # Blocks on high or critical findings that have a fix (DECISIONS D14).
+    # Medium and low are printed and go on SECURITY.md's known-issues list.
+    runs-on: ubuntu-latest
+    env:
+      OSV_SCANNER_VERSION: 2.7.1
+      # sha256 of osv-scanner_linux_amd64 from the official v2.7.1 osv-scanner_SHA256SUMS file
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install OSV-Scanner (pinned, checksum verified)
+        run: |
+          bin="osv-scanner_linux_amd64"
+          curl -sSfLO "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/${bin}"
+          echo "${OSV_SCANNER_SHA256}  ${bin}" | sha256sum -c -
+          install -m 0755 "${bin}" ./osv-scanner
+      - name: Scan the lockfile
+        run: |
+          code=0
+          # JSON goes to stdout; everything else goes to stderr.
+          ./osv-scanner scan source --format json \
+            --lockfile "requirements.txt:requirements-lock.txt" > osv.json || code=$?
+          # 0 = no findings, 1 = findings (the gate decides). Anything else is a scanner error.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "osv-scanner failed with exit code $code"; exit 1
+          fi
+      - name: Apply the blocking threshold
+        run: python scripts/osv_gate.py osv.json
