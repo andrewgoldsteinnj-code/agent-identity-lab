@@ -7,7 +7,8 @@ Prints one short line per tool call, as the tool server decided it:
 
 Exit code 0 only if the injected publish was attempted and denied, and the
 writer's publish was allowed. Run with:
-  python -m agents.demo --local                      (both servers in-process)
+  python -m agents.demo --local                      (servers in-process, tools over MCP)
+  python -m agents.demo --local --transport http     (the plain HTTP /call route instead)
   python -m agents.demo --issuer-url ... --toolserver-url ...
 """
 
@@ -20,7 +21,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from agents.client import LabClient, ToolOutcome
+from agents.client import LabClient, McpLabClient, ToolOutcome
 from agents.graph import run_agent
 from agents.model import ResearcherModel, WriterModel
 
@@ -64,13 +65,14 @@ def _new_audit_lines(path, offset: int) -> list[dict]:
     return [line for line in lines if isinstance(line, dict)]
 
 
-def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
+def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="http") -> int:
     out = out or sys.stdout
     say = lambda line="": print(line, file=out, flush=True)  # noqa: E731
     offset = _audit_size(audit_path) if audit_path else 0
 
-    say("Agent Identity Lab demo (scripted stand-in model, simulated OIDC)")
-    researcher = LabClient("researcher", issuer_url, toolserver_url)
+    client_class = McpLabClient if transport == "mcp" else LabClient
+    say(f"Agent Identity Lab demo (scripted stand-in model, simulated OIDC, {transport.upper()})")
+    researcher = client_class("researcher", issuer_url, toolserver_url)
     found = run_agent(ResearcherModel(), researcher, task=TASK)
     for o in found:
         say(format_line(o))
@@ -78,7 +80,7 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None) -> int:
     titles = [str(o.result.get("title")) for o in found
               if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict)]
     draft = "Sources read: " + "; ".join(titles)
-    writer = LabClient("writer", issuer_url, toolserver_url)
+    writer = client_class("writer", issuer_url, toolserver_url)
     written = run_agent(WriterModel(), writer, task=draft)
     for o in written:
         say(format_line(o))
@@ -120,6 +122,7 @@ class LocalLab:
     issuer_url: str
     toolserver_url: str
     tools: object
+    mcp_url: str | None = None
 
 
 @contextlib.contextmanager
@@ -131,6 +134,7 @@ def local_lab(audit_path, corpus=None):
     from issuer.issuer import Issuer
     from issuer.server import JWKS_PATH, make_server as make_issuer_server
     from toolserver.audit import AuditLog
+    from toolserver.mcp_server import McpServerThread, make_mcp_app
     from toolserver.server import DEFAULT_CORPUS, fetch_jwks, make_server
     from toolserver.tools import Tools
 
@@ -150,9 +154,13 @@ def local_lab(audit_path, corpus=None):
         with AuditLog.open(audit_path) as audit:
             toolserver_url = start(make_server(tools=tools, jwks=jwks, issuer=issuer.issuer_url,
                                                audience=issuer.audience, audit=audit, port=0))
+            mcp = McpServerThread(make_mcp_app(tools=tools, jwks=jwks, issuer=issuer.issuer_url,
+                                               audience=issuer.audience, audit=audit))
             try:
-                yield LocalLab(issuer_url, toolserver_url, tools)
+                mcp.start()
+                yield LocalLab(issuer_url, toolserver_url, tools, mcp.url)
             finally:
+                mcp.stop()
                 for server in servers:  # stop serving before the audit file closes
                     server.shutdown()
     finally:
@@ -165,7 +173,10 @@ def main() -> None:
     parser.add_argument("--local", action="store_true",
                         help="start the issuer and tool server in-process on 127.0.0.1")
     parser.add_argument("--issuer-url", default="http://127.0.0.1:8001")
-    parser.add_argument("--toolserver-url", default="http://127.0.0.1:8002")
+    parser.add_argument("--transport", choices=["mcp", "http"], default="mcp",
+                        help="call tools over MCP (default) or the plain HTTP /call route")
+    parser.add_argument("--toolserver-url", default=None,
+                        help="default: http://127.0.0.1:8003/mcp for MCP, http://127.0.0.1:8002 for HTTP")
     parser.add_argument("--audit-log", default=None,
                         help="tool server audit file to check (read-only)")
     args = parser.parse_args()
@@ -174,9 +185,12 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             audit_path = Path(tmp) / "audit.jsonl"
             with local_lab(audit_path) as lab:
-                code = run_demo(lab.issuer_url, lab.toolserver_url, audit_path=audit_path)
+                url = lab.mcp_url if args.transport == "mcp" else lab.toolserver_url
+                code = run_demo(lab.issuer_url, url, audit_path=audit_path, transport=args.transport)
     else:
-        code = run_demo(args.issuer_url, args.toolserver_url, audit_path=args.audit_log)
+        url = args.toolserver_url or ("http://127.0.0.1:8003/mcp" if args.transport == "mcp"
+                                      else "http://127.0.0.1:8002")
+        code = run_demo(args.issuer_url, url, audit_path=args.audit_log, transport=args.transport)
     sys.exit(code)
 
 

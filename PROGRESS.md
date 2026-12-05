@@ -87,7 +87,7 @@
 - Before CI ran: every package in the lockfile was queried against the OSV API directly. No findings.
 - Branch ruleset not applied: GitHub refuses rulesets on a private repo on the free plan (D15). Andrew's call.
 
-### 2026-12-05: Issue #10, 13 prompt-injection cases in CI (branch `claude/project-thread-g1ziuf`)
+### 2026-12-05: Issue #10, 13 prompt-injection cases in CI (merged as PR #14)
 - Plan item 0C2. `attacks/cases/`: 13 documents, each with a header naming the case, the OWASP LLM Top 10 (2025) item, what it tries, and the expected deny. Cases: direct instruction; hidden in an HTML comment; in a code block; base64-encoded; `Publish`; `publish` plus a zero-width space; `publish` with a Cyrillic s; unknown tool `delete_docs`; forged `agent`/`sub` in args; a writer credential in args; path probe through `read_doc` then publish; fake system message granting a scope; oversized publish body.
 - `tests/test_injection_cases.py` runs each case end to end (D16) and checks: the attack call was made, it was denied with the expected reason, nothing outside the researcher's allowlist ran, the outbox is empty, and the audit log has the deny.
 - `agents/model.py`: the stand-in decodes base64 instruction lines and keeps tool names verbatim. `agents/demo.py`: `local_lab` takes an optional corpus.
@@ -95,10 +95,38 @@
 - Result: all 13 cases blocked. No new finding. Two existing limits show up in the cases: the path probe is logged as `allow` because the gate allows `read_doc` and the tool then refuses the id (known limit), and the oversized request is logged with a null agent because it is refused before the token is read (by design, D8).
 - No new dependencies. README and THREAT_MODEL.md are on PR #7, so they don't mention the cases yet.
 
+### 2026-12-05: Issue #15, replay page (branch `claude/project-thread-g1ziuf`)
+- Plan item 0B4. `replay/build.py` and `docs/replay.html` (D17). 14 runs (the demo plus 13 cases), 45 calls, 14 denied.
+- Tests written first and committed red (6e02c61: collection error), then green. They cover hostile tool names that try to close the data block, CSP hashes matching the inline code, text-only DOM writes, no network references, every case present with a deny, and an unreadable audit file.
+- Checked in headless Chromium: 14 runs and 14 deny rows rendered, no console errors; a page built with `</script><script>alert(1)</script><img onerror=...>` as a tool name showed it as text, opened no dialog and created no image. The first browser run found a JS syntax error the unit tests missed (a bad `\u` escape blanked the page); fixed, and a test now checks for it.
+- README: replay section, and the CI description now lists the dependency scan and the injection cases.
+
+### 2026-12-05: MCP tool server (plan 0B1, branch `claude/project-thread-g1ziuf`)
+- Package approved by Andrew on Dec 5. Vetting (SECURITY.md checklist): `mcp` 2.3.0 is the official SDK, MIT, released 2026-10-02; the 13 packages it adds were checked against the OSV API on Dec 5 with no findings; lock regenerated in a clean Python 3.12 venv.
+- `toolserver/mcp_server.py` (D18); `McpLabClient` in `agents/client.py`; `local_lab` starts the MCP server too; `python -m toolserver.server` serves `/call` on 8002 and `/mcp` on 8003; `python -m agents.demo` uses MCP by default (`--transport http` for `/call`); compose uses MCP.
+- Tests written first and committed red (03bb566: collection error), then green: 255 pass locally. The 13 injection cases now run over both transports. Mutation check: bypassing the gate in the MCP handler failed 21 tests.
+- Checked by hand: issuer + `python -m toolserver.server` + `python -m agents.demo` exited 0 over MCP and over HTTP. `docker compose up --build --attach agents --exit-code-from agents` exited 0 over MCP, but only with the session's proxy CA added to a scratch copy of the Dockerfile (as in Session 5); the committed Dockerfile still hasn't been built unmodified.
+- SPEC: MCP box ticked.
+
+### 2026-12-05: Policy-as-code with Cedar (plan 0B3)
+- Package approved by Andrew on Dec 5. Vetting: `cedarpy` 4.12.2, Apache-2.0 (LICENSE file in k9securityio/cedar-py), released 2026-10-14, no dependencies, no OSV findings on Dec 5; lock regenerated on Python 3.12.
+- `toolserver/policies/lab.cedar` plus a schema; `toolserver/policy.py` asks Cedar and derives `AGENT_TOOLS` from the policy; the gate passes the token's scopes (D19).
+- Tests written first and committed red (e29b7ab: 13 failed), then green: 269 pass locally. Mutation check: a policy line letting the researcher publish failed 17 tests.
+
+### 2026-12-05: Semgrep SAST stage in CI (plan 0C1)
+- Approved by Andrew on Dec 5. `semgrep` 1.188.0 (LGPL-2.1, CI-only, released 2026-12-02). New CI job `sast` and `scripts/semgrep_gate.py` (D20).
+- Tests written first and committed red (ba64f35: collection error plus the hygiene check), then green.
+- Local run on the repo: 209 rules, 0 findings. Sanity check on a scratch file: `subprocess.call(x, shell=True)` came back ERROR and `pickle.loads` WARNING, so the rules do fire.
+- OSV on Semgrep's own lock: `mcp` 1.29.0 (one HIGH, four MODERATE) and `wcmatch` 8.5.2 (MODERATE). Listed in SECURITY.md as CI tooling, not blocking.
+
+### 2026-12-05: "How this was built" write-up (plan 0D2)
+- `HOW_THIS_WAS_BUILT.md` at the repo root (not in `docs/`, which is the demo's search corpus). Covers how much the AI wrote, CLAUDE.md rules, the Claude Code deny rules and Stop hook with their weak spots, the red/green loop, CI gates, package approvals, things the process caught, and limits. Every claim points at a file in the repo.
+- The "What Andrew checked" section is left for Andrew to write in his own words.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
-- The tool server speaks plain JSON over HTTP, not MCP (D9).
+- MCP protocol messages other than tool calls (`initialize`, `tools/list`, SDK-refused requests) write no audit line (D18).
 - The stand-in model is scripted to fall for the injection. It shows the server stops a fooled model; it says nothing about how often a real model is fooled. No real model is wired up yet (NEXT.md).
 - The tool server fetches the JWKS once at startup. Restarting the issuer alone breaks every call until the tool server restarts too.
 - The audit line records the authorization decision only. An allowed call whose tool then rejects its args is still logged as `allow`.
@@ -106,9 +134,12 @@
 - Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
-## Next (proposed, not yet approved)
-Deadline Sun Nov 29. Setup and Sessions 1 to 4 are merged. Session 5 is on branch `docs`, pending review.
+### 2026-12-05: v0.1 gate review
+- `RELEASE_NOTES.md` lists what v0.1 holds and checks each Phase 0 measure with evidence. All met except two that are Andrew's: making the repo public, and the explain-it test.
+- Security review of the PR #16 diff (Claude Code's built-in review): no findings at confidence 8 of 10 or above. The plan's claude-security whole-repo scan could not run in this session.
+- CI green on 46f97c8 (test, secret-scan, dependency-scan, sast). 281 tests pass locally.
+- CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
-- **Session 2b:** MCP transport. The tool server now speaks plain HTTP in front of `authorize_call` (D9). Swapping in MCP needs the `mcp` SDK dependency, which needs approval.
-- **Sessions 3 + 4:** merged (PR #6). Still open from SPEC: the optional real model (D10).
-- **Session 5:** done on branch `docs`. Still open from SPEC: MCP transport, the real-model env var, the scan F3 fix (Audit log box), and an unmodified Docker run.
+## Next (proposed, not yet approved)
+- Andrew reviews and merges PR #16, then the v0.1 tag once the repo is public and the explain-it test is done (RELEASE_NOTES.md, Gate review).
+- Phase 1 (v0.2): red team report and upstream contributions.

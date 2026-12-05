@@ -83,3 +83,67 @@ class LabClient:
         if status == 400 and decision == "allow":  # allowed, but the tool refused its args
             return ToolOutcome(self.agent, tool, "allow", str(body.get("error")), None)
         raise LabError(f"tool server answered {status}: {body}")
+
+
+class McpLabClient(LabClient):
+    """Same as LabClient, but calls tools over MCP (streamable HTTP) at `mcp_url`.
+
+    One stateless MCP request per call, each with the agent's own Bearer token.
+    """
+
+    def call(self, tool: str, args: dict) -> ToolOutcome:
+        import asyncio
+
+        token = self.token()
+        try:
+            body = asyncio.run(self._call(tool, args, token))
+        except _TooLarge:
+            return ToolOutcome(self.agent, tool, "deny", "invalid_request", None)
+        except Exception as exc:
+            raise LabError(f"MCP call to {tool!r} failed: {exc}") from exc
+        if not isinstance(body, dict):
+            raise LabError("MCP tool result had no structured content")
+        decision = body.get("decision")
+        if decision == "deny":
+            return ToolOutcome(self.agent, tool, "deny", str(body.get("reason")), None)
+        if decision == "allow" and "error" in body:
+            return ToolOutcome(self.agent, tool, "allow", str(body.get("error")), None)
+        if decision == "allow":
+            return ToolOutcome(self.agent, tool, "allow", "allowed", body.get("result"))
+        raise LabError(f"MCP tool result had no decision: {body}")
+
+    async def _call(self, tool: str, args: dict, token: str):
+        import httpx2
+        from mcp.client.session import ClientSession
+        from mcp.client.streamable_http import streamable_http_client
+        from toolserver.server import MAX_BODY_BYTES
+
+        # Refuse locally what the server would refuse with 413 before MCP reads it; the
+        # server logs its own 413s, this only keeps the client from hanging on a closed socket.
+        request = {"jsonrpc": "2.0", "id": 0, "method": "tools/call",
+                   "params": {"name": tool, "arguments": args}}
+        if len(json.dumps(request).encode()) > MAX_BODY_BYTES:
+            await self._send_oversized(httpx2, token, request)
+            raise _TooLarge()
+
+        async with httpx2.AsyncClient(trust_env=False, timeout=self._timeout,
+                                      headers={"Authorization": "Bearer " + token}) as http:
+            async with streamable_http_client(self._toolserver_url, http_client=http) as (r, w):
+                async with ClientSession(r, w) as session:
+                    await session.initialize()
+                    result = await session.call_tool(tool, args)
+        return result.structured_content
+
+    async def _send_oversized(self, httpx2, token, request) -> None:
+        # Still send it, so the server sees (and audits) the oversized request.
+        async with httpx2.AsyncClient(trust_env=False, timeout=self._timeout) as http:
+            try:
+                await http.post(self._toolserver_url, content=json.dumps(request).encode(), headers={
+                    "Authorization": "Bearer " + token, "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream"})
+            except httpx2.HTTPError:
+                pass
+
+
+class _TooLarge(Exception):
+    pass

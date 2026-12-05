@@ -45,8 +45,8 @@ researcher ──POST /token──▶ issuer (simulated OIDC, DEV-ONLY)
 writer     ──POST /token──▶   mints a 5-minute RS256 JWT per agent
                               serves its public key at /.well-known/jwks.json
 
-researcher ──POST /call + Bearer JWT──▶ tool server
-writer     ──POST /call + Bearer JWT──▶   1. verify token (key from the JWKS)
+researcher ──MCP tools/call + Bearer JWT──▶ tool server (MCP at /mcp, or plain POST /call)
+writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key from the JWKS)
                                           2. allowlist: may this agent call this tool?
                                           3. scope: does the token hold the tool's scope?
                                           4. write one audit line
@@ -56,7 +56,7 @@ writer     ──POST /call + Bearer JWT──▶   1. verify token (key from th
 | Path | What it is |
 |---|---|
 | `issuer/` | DEV-ONLY token issuer (simulated OIDC). Stdlib HTTP, binds 127.0.0.1 by default. |
-| `toolserver/` | Token checks, allowlist, audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Plain HTTP `POST /call`, not MCP yet. |
+| `toolserver/` | Token checks, the allowlist as a Cedar policy (`toolserver/policies/lab.cedar`), audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Two front ends on one gate: MCP over streamable HTTP (`/mcp`, port 8003) and plain HTTP `POST /call` (port 8002). |
 | `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
 | `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
 | `tests/` | pytest suite. |
@@ -96,8 +96,9 @@ pip install -r requirements.txt
 python -m agents.demo --local
 ```
 
-`--local` starts the issuer (simulated OIDC) and the tool server in the same
-process on 127.0.0.1, on ports the OS picks, with the audit log in a temporary
+`--local` starts the issuer (simulated OIDC) and the tool server (both its MCP
+and plain HTTP front ends) in the same process on 127.0.0.1. The agents call
+tools over MCP; add `--transport http` to use `POST /call` instead. Servers run on ports the OS picks, with the audit log in a temporary
 file.
 
 ### Tests
@@ -110,8 +111,23 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -q
 ```
 
-CI runs the tests and a gitleaks scan of the full git history on every push and
-pull request (`.github/workflows/ci.yml`).
+CI runs the tests, a gitleaks scan of the full git history, an OSV-Scanner
+check of the locked dependencies, and a Semgrep scan of the code on every push and pull request
+(`.github/workflows/ci.yml`). The tests include 13 prompt-injection cases in
+`attacks/cases/`, each run end to end and each required to stay blocked.
+
+### Replay page
+
+```bash
+python -m replay.build
+```
+
+Runs the demo and every attack case against the real lab on 127.0.0.1 and
+writes `docs/replay.html`: every tool call, allowed or denied, as the audit log
+recorded it. Open it straight from disk; it needs no server and no network.
+The audit data is attacker-influenced, so the page escapes it, renders it as
+text only, and allows no script but its own (a hash-based Content-Security-Policy).
+`python -m replay.build --audit FILE.jsonl` renders any audit log instead.
 
 ## What the demo output means
 
@@ -169,9 +185,10 @@ This is a lab, not a product. What it doesn't do yet:
   authentication: any caller that can reach it can get a token for any lab
   agent. So the audit log's `agent` means "the identity the token named", not
   "the process that made the call".
-- **Not MCP yet.** The tool server speaks plain JSON over HTTP
-  (`POST /call`), not the Model Context Protocol. MCP transport is planned
-  (DECISIONS D9, NEXT.md).
+- **MCP calls are audited, MCP plumbing isn't.** Every `tools/call` writes an
+  audit line, whatever the tool name. `initialize`, `tools/list` and requests
+  refused by the DNS-rebinding check (a foreign `Host` header) write none
+  (DECISIONS D18).
 - **The stand-in model is scripted to fall for the injection.** That shows the
   server stops a fooled model. It says nothing about how often a real model is
   fooled. No real model is wired up yet, and the SPEC's optional real-model
@@ -193,6 +210,9 @@ This is a lab, not a product. What it doesn't do yet:
   hide lines in the tool server's console output (not the audit file), and can
   send JSON that drops a request without an audit line. Details are in
   THREAT_MODEL.md under "Not covered".
+- **CI scanning is partial.** Semgrep, OSV-Scanner and gitleaks run; CodeQL,
+  Snyk and Trivy from the plan do not (RELEASE_NOTES.md says why). Semgrep's
+  rule packs are fetched at run time and are not pinned.
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.
@@ -203,6 +223,9 @@ This lab was built with [Claude Code](https://claude.com/claude-code) and
 reviewed by Andrew Goldstein. Design decisions are in
 [DECISIONS.md](DECISIONS.md), the build log is in [PROGRESS.md](PROGRESS.md),
 and ideas not yet scheduled are in [NEXT.md](NEXT.md).
+[HOW_THIS_WAS_BUILT.md](HOW_THIS_WAS_BUILT.md) explains how the AI was kept in
+bounds: the rules it worked under, the guardrails and CI gates every change
+passed, and where those controls are weak.
 
 ## License
 

@@ -1,1 +1,1 @@
-"""Tool server for the Agent Identity Lab. Plain HTTP for now; MCP transport is planned (DECISIONS D9)."""
+"""Tool server for the Agent Identity Lab: an MCP front end and a plain HTTP front end on one gate (DECISIONS D9, D18)."""

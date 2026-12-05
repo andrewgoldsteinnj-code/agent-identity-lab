@@ -24,10 +24,8 @@ Collected during Session 2.
 - **Token `jti` in each audit line**, so a call can be traced back to the token that made it.
 - **Tamper-evident audit log**: each line carries a hash of the previous one, plus rotation. Today it's a plain append-only file.
 - **Several processes writing one audit file.** The lock in `AuditLog` only covers threads in one process.
-- **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
 
 ## Agents and tool server (from Sessions 3 + 4)
-- **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
 - **Real model through an env var** (D10), e.g. a provider package behind `LAB_MODEL`. Needs a dependency, which needs approval.
 - **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
 - **Pin the base image by digest** in the Dockerfile.
@@ -47,11 +45,23 @@ Collected during Session 2.
 
 ## From the secure template session (Dec 5)
 - **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
-- **Dockerfile installs from `requirements-lock.txt`**, so the image gets the same versions CI scans.
 - **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
-- **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
+- **Pin Semgrep's rule packs** (download them into the repo or a pinned image), so rule updates can't change CI results unannounced (D20).
 - **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
 
 ## From issue #10 (injection cases)
 - **Mention the 13 cases in README.md and THREAT_MODEL.md** once PR #7 is merged.
 - **Promptfoo version of these cases** (plan item 1A3), once a real model is wired up. The stand-in only shows the server holds when a model is fooled.
+
+## From the replay page (issue #15)
+- **Browser test for the replay page in CI.** Today the page was checked by hand in headless Chromium; Playwright would be a new dev dependency.
+- **Publish `docs/replay.html` with GitHub Pages** once the repo is public.
+
+## From the MCP server (plan 0B1)
+- **Audit `tools/list` and SDK-refused MCP requests** (foreign Host, bad JSON-RPC), so the log covers the whole MCP surface, not only tool calls.
+- **Drop `/call`** once nothing needs it, to shrink the attack surface to one front end.
+
+## From the v0.1 gate review
+- **Trivy image scan in CI** (plan 0C1). New tool, needs Andrew's OK.
+- **CodeQL** once the repo is public (free there; paid on a private repo).
+- **Run the claude-security whole-repo scan** in a session that has workflows turned on, as the plan's gate review asks.

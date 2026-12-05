@@ -1,0 +1,73 @@
+{
+  "": {
+    "entityTypes": {
+      "Agent": {},
+      "ToolServer": {}
+    },
+    "actions": {
+      "search_docs": {
+        "appliesTo": {
+          "principalTypes": [
+            "Agent"
+          ],
+          "resourceTypes": [
+            "ToolServer"
+          ],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "scopes": {
+                "type": "Set",
+                "element": {
+                  "type": "String"
+                }
+              }
+            }
+          }
+        }
+      },
+      "read_doc": {
+        "appliesTo": {
+          "principalTypes": [
+            "Agent"
+          ],
+          "resourceTypes": [
+            "ToolServer"
+          ],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "scopes": {
+                "type": "Set",
+                "element": {
+                  "type": "String"
+                }
+              }
+            }
+          }
+        }
+      },
+      "publish": {
+        "appliesTo": {
+          "principalTypes": [
+            "Agent"
+          ],
+          "resourceTypes": [
+            "ToolServer"
+          ],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "scopes": {
+                "type": "Set",
+                "element": {
+                  "type": "String"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

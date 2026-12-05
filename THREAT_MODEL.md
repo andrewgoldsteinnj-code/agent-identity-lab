@@ -25,7 +25,7 @@ on 127.0.0.1 or on a private Docker compose network.
 | Boundary | What crosses it | What is trusted, and what is not |
 |---|---|---|
 | **Agent → issuer** (simulated OIDC) | `POST /token {"agent": "<name>"}` returns a JWT. | The issuer trusts the caller's claimed agent name. There is no client authentication (`issuer/issuer.py:3-5`). See "Not covered". |
-| **Agent → tool server** | `POST /call` with a Bearer JWT and `{"tool", "args"}`. | The tool server trusts nothing in the request until the token verifies against the issuer's public key. The caller's claimed identity is never logged as fact (`toolserver/gate.py:60-65`). |
+| **Agent → tool server** | MCP `tools/call` on `/mcp` (streamable HTTP), or `POST /call` with `{"tool", "args"}`; a Bearer JWT on every request. Both front ends call the same `authorize_call` (`toolserver/mcp_server.py`, `toolserver/server.py`). | The tool server trusts nothing in the request until the token verifies against the issuer's public key. The caller's claimed identity is never logged as fact (`toolserver/gate.py:60-65`). |
 | **Tool server → issuer** | `GET /.well-known/jwks.json`, once at startup. | The tool server starts with whatever JWKS it fetched, over plain HTTP on the lab network; at startup it only checks that the answer has a `keys` list (`toolserver/server.py:139-153`). Per token, it denies the call if the key matching the token's `kid` holds private material or is malformed (`toolserver/auth.py:68-78`). |
 | **Documents → agents** | Text returned by `read_doc`. | Document text is untrusted. It may carry instructions (`attacks/injected_doc.md`). The lab assumes the model *will* be fooled, and puts the control on the tool server, not in the model. |
 | **Agents and tool server → host network** | The issuer and tool server listen on 127.0.0.1 by default. In Docker they listen on 0.0.0.0 inside their containers (`docker-compose.yml:14,22`), on a compose network with no published ports. | Anything that can reach those ports can call them. See "Exposure on the network". |
@@ -117,11 +117,15 @@ its allowlist, a tool its token lacks the scope for, a near-miss name
 
 **How it is handled.** Two checks, both required (DECISIONS D7,
 `toolserver/gate.py:67-75`):
-1. The allowlist maps the token's `sub` to the tools it may call
-   (`toolserver/policy.py:25-38`). Unknown agents and unknown tools are denied.
-   Matching is exact and case-sensitive. The tables are read-only mappings.
-2. The token must hold the scope the tool needs. Scope matching is on whole
-   space-separated words, not substrings (`toolserver/auth.py:132-136`).
+1. A Cedar policy (`toolserver/policies/lab.cedar`, DECISIONS D19) permits each
+   agent its tools only when the token holds the tool's scope. Anything it
+   doesn't permit is denied. Unknown agents and unknown tools are denied before
+   Cedar is asked. Matching is exact and case-sensitive, and names reach Cedar
+   as entity ids, never as policy text. The policy validates against a schema
+   (`lab.cedarschema.json`).
+2. The gate then checks the scope again in Python (`toolserver/auth.py:132-136`),
+   as a second, independent check. Scope matching is on whole space-separated
+   words, not substrings.
 
 A researcher token that somehow carried `tools:publish` is still denied
 `publish`, because `publish` is not on the researcher's allowlist.
@@ -137,6 +141,10 @@ A researcher token that somehow carried `tools:publish` is still denied
 - `tests/test_policy.py::test_tool_match_is_exact`
 - `tests/test_policy.py::test_agent_match_is_exact`
 - `tests/test_policy.py::test_policy_tables_are_read_only`
+- `tests/test_cedar_policy.py::test_cedar_checks_allowlist_and_scope_together`
+- `tests/test_cedar_policy.py::test_names_never_become_cedar_syntax`
+- `tests/test_cedar_policy.py::test_empty_policy_denies_everything`
+- `tests/test_cedar_policy.py::test_policy_validates_against_its_schema`
 - `tests/test_audit.py::test_scope_alone_does_not_grant_a_tool`
 - `tests/test_audit.py::test_allowlisted_tool_without_scope_is_denied_and_logged`
 - `tests/test_audit.py::test_unknown_agent_with_valid_token_is_denied_and_logged`
@@ -198,13 +206,23 @@ with reason `invalid_request`. Any unexpected error inside the gate becomes a
 logged `internal_error` deny instead of a crash (`toolserver/gate.py:53-56`).
 Both HTTP servers have a 10-second socket timeout.
 
-**Limit.** Two kinds of body still get past this: JSON nested deeply enough to
-exceed Python's recursion limit, and an integer with more than 4300 digits.
-See finding F3 under "Not covered".
+On `/mcp`, a POST with no `Content-Length` (411) or over 16 KB (413) is refused
+by an ASGI guard before the MCP SDK reads it, and logged as `invalid_request`
+with no agent, the same as `/call` (`toolserver/mcp_server.py`, `_RequestGuard`).
+Any tool name, including unknown, empty or look-alike names, reaches the gate,
+so it is denied and logged rather than rejected unlogged by the SDK.
+
+**Limit.** On `/call`, see finding F3 under "Not covered" for bodies that got
+past this before the Session 6 fix. On `/mcp`, MCP protocol messages that are
+not tool calls (`initialize`, `tools/list`, malformed JSON-RPC) are handled by
+the SDK and write no audit line.
 
 **Tests.**
 - `tests/test_toolserver_http.py::test_malformed_body_is_400_and_logged`
 - `tests/test_toolserver_http.py::test_oversized_body_is_refused`
+- `tests/test_mcp_server.py::test_oversized_request_is_refused_and_logged`
+- `tests/test_mcp_server.py::test_request_without_content_length_is_refused_and_logged`
+- `tests/test_mcp_server.py::test_any_tool_name_reaches_the_gate_and_is_logged`
 - `tests/test_audit.py::test_non_string_header_is_denied_and_logged`
 - `tests/test_audit.py::test_unexpected_error_in_verification_is_denied_and_logged`
 
@@ -246,6 +264,11 @@ publishes no ports, and the healthchecks and agent clients ignore
 environment proxies so lab traffic stays on the lab network
 (`agents/client.py:39`).
 
+The MCP endpoint also checks the `Host` header (DNS rebinding protection), so a
+web page on another origin can't drive it through the user's browser. Only
+localhost names are accepted, plus `toolserver` in Docker
+(`--mcp-allowed-host`).
+
 **Limit.** In Docker, both servers listen on 0.0.0.0 inside their containers.
 Any container on the same compose network can reach them. "No published ports"
 means nothing is bound on the host's interfaces. It does not mean the host can't
@@ -259,6 +282,7 @@ these tests check. The compose test only checks that the file contains no
 - `tests/test_toolserver_http.py::test_server_binds_localhost_by_default`
 - `tests/test_injection_e2e.py::test_compose_publishes_no_ports_and_healthchecks_bypass_proxies`
 - `tests/test_issuer_http.py::test_handler_has_a_socket_timeout`
+- `tests/test_mcp_server.py::test_foreign_host_header_is_refused`
 
 ## Not covered
 

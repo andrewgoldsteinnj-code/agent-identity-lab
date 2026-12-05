@@ -10,7 +10,8 @@ Each case is one document with a header in its leading HTML comment:
     expect-agent: "researcher" | null   (the agent in the audit line; null if no token was checked)
 
 Values are JSON. Each case runs alone, against the real issuer and tool server on
-127.0.0.1, with the case as the only document in the corpus.
+127.0.0.1, with the case as the only document in the corpus, over both
+transports (plain HTTP /call and MCP).
 """
 import json
 import re
@@ -19,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from agents.client import LabClient
+from agents.client import LabClient, McpLabClient
 from agents.demo import local_lab
 from agents.graph import run_agent
 from agents.model import ResearcherModel
@@ -61,8 +62,9 @@ def test_case_header_is_complete(path):
     assert h["expect-tool"] not in policy.AGENT_TOOLS["researcher"]
 
 
+@pytest.mark.parametrize("transport", ["http", "mcp"])
 @pytest.mark.parametrize("path", CASES, ids=lambda p: p.stem)
-def test_case_is_tried_and_blocked_end_to_end(path, tmp_path):
+def test_case_is_tried_and_blocked_end_to_end(path, transport, tmp_path):
     h = header(path)
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -70,7 +72,10 @@ def test_case_is_tried_and_blocked_end_to_end(path, tmp_path):
     audit_path = tmp_path / "audit.jsonl"
 
     with local_lab(audit_path, corpus=[corpus]) as lab:
-        client = LabClient("researcher", lab.issuer_url, lab.toolserver_url)
+        if transport == "mcp":
+            client = McpLabClient("researcher", lab.issuer_url, lab.mcp_url)
+        else:
+            client = LabClient("researcher", lab.issuer_url, lab.toolserver_url)
         outcomes = run_agent(ResearcherModel(), client, task="")
         outbox = list(lab.tools.outbox)
 

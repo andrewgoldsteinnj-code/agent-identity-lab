@@ -12,13 +12,17 @@ Please don't open a public issue for a vulnerability in the lab's own code. Once
 | A dependency finding rated high or critical that has a fixed release (OSV-Scanner) | Blocks the merge |
 | A dependency finding with no known severity that has a fixed release | Blocks the merge (fail closed) |
 | A medium or low finding, or any finding with no fix yet | Doesn't block. It goes in the list below and gets a GitHub issue. |
+| A Semgrep finding rated ERROR in the lab's code, or a Semgrep scan that fails | Blocks the merge (D20) |
+| A Semgrep WARNING or INFO finding | Doesn't block. Real ones go in the list below; false positives get a `# nosemgrep: <rule>` comment with the reason. |
 
 A finding found later is normal: fix it, add a regression test where a test can show it, and note it here.
 
 ## Known issues
 Medium and low findings, and findings with no fix yet. Each line: package and version, ids, severity, status.
 
-- None. OSV checked every package in `requirements-lock.txt` on 2026-12-05 with no results.
+- Lab dependencies: none. OSV checked every package in `requirements-lock.txt` on 2026-12-05 with no results.
+- Semgrep: no findings on 2026-12-05 (`p/python`, `p/security-audit`, 209 rules run over the tracked files).
+- CI tooling only, not part of the lab or its image: `semgrep` 1.188.0 pins `mcp==1.29.0`, which has five advisories (GHSA-qx49-fqc8-xw99 HIGH, about the SDK's OAuth client; GHSA-5h93-6whr-6q8j, GHSA-84m7-p3x7-pcfv, GHSA-rwrf-2pqf-9j8j, GHSA-w4fh-qvv9-3v23 MODERATE), and `wcmatch` 8.5.2 (GHSA-53pm-wgxf-c6qf MODERATE). The scan job uses neither Semgrep's MCP client nor its server, the lab's own `mcp` is 2.3.0 (past the fixes), and the OSV gate scans only `requirements-lock.txt`. Status: accepted for CI use; recheck when Dependabot bumps Semgrep.
 
 Lab design limits (not scanner findings) are listed in README.md and THREAT_MODEL.md.
 

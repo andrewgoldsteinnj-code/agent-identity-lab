@@ -70,3 +70,26 @@ jobs:
           fi
       - name: Apply the blocking threshold
         run: python scripts/osv_gate.py osv.json
+
+  sast:
+    # Semgrep on the lab's code. Blocks on ERROR findings (DECISIONS D20).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-sast-lock.txt
+      - name: Semgrep scan
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          code=0
+          semgrep scan --config p/python --config p/security-audit --metrics=off \
+            --json --output semgrep.json . || code=$?
+          # 0 = ran (findings or not); the gate decides. Anything else is a scan error.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
+            echo "semgrep failed with exit code $code"; exit 1
+          fi
+      - name: Apply the blocking threshold
+        run: python scripts/semgrep_gate.py semgrep.json
