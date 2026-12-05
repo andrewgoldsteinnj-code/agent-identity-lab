@@ -72,3 +72,12 @@ def test_ci_installs_from_the_lockfile_and_scans_it():
     assert "-r requirements-lock.txt" in ci
     assert "requirements.txt:requirements-lock.txt" in ci
     assert "scripts/osv_gate.py" in ci
+
+
+def test_semgrep_runs_in_ci_from_a_pinned_lockfile():
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    assert "-r requirements-sast-lock.txt" in ci
+    assert "scripts/semgrep_gate.py" in ci
+    assert "--metrics=off" in ci
+    locked = requirement_pins(ROOT / "requirements-sast-lock.txt")
+    assert locked.get("semgrep") == requirement_pins(ROOT / "requirements-sast.txt")["semgrep"]
