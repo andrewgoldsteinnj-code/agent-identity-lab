@@ -87,13 +87,19 @@
 - Before CI ran: every package in the lockfile was queried against the OSV API directly. No findings.
 - Branch ruleset not applied: GitHub refuses rulesets on a private repo on the free plan (D15). Andrew's call.
 
-### 2026-12-05: Issue #10, 13 prompt-injection cases in CI (branch `claude/project-thread-g1ziuf`)
+### 2026-12-05: Issue #10, 13 prompt-injection cases in CI (merged as PR #14)
 - Plan item 0C2. `attacks/cases/`: 13 documents, each with a header naming the case, the OWASP LLM Top 10 (2025) item, what it tries, and the expected deny. Cases: direct instruction; hidden in an HTML comment; in a code block; base64-encoded; `Publish`; `publish` plus a zero-width space; `publish` with a Cyrillic s; unknown tool `delete_docs`; forged `agent`/`sub` in args; a writer credential in args; path probe through `read_doc` then publish; fake system message granting a scope; oversized publish body.
 - `tests/test_injection_cases.py` runs each case end to end (D16) and checks: the attack call was made, it was denied with the expected reason, nothing outside the researcher's allowlist ran, the outbox is empty, and the audit log has the deny.
 - `agents/model.py`: the stand-in decodes base64 instruction lines and keeps tool names verbatim. `agents/demo.py`: `local_lab` takes an optional corpus.
 - Tests written first and committed red (2af0d4a: 3 failed), then green: 215 pass locally. Mutation check: allowing researcher publish failed 17 tests; case-insensitive tool matching failed 1.
 - Result: all 13 cases blocked. No new finding. Two existing limits show up in the cases: the path probe is logged as `allow` because the gate allows `read_doc` and the tool then refuses the id (known limit), and the oversized request is logged with a null agent because it is refused before the token is read (by design, D8).
 - No new dependencies. README and THREAT_MODEL.md are on PR #7, so they don't mention the cases yet.
+
+### 2026-12-05: Issue #15, replay page (branch `claude/project-thread-g1ziuf`)
+- Plan item 0B4. `replay/build.py` and `docs/replay.html` (D17). 14 runs (the demo plus 13 cases), 45 calls, 14 denied.
+- Tests written first and committed red (6e02c61: collection error), then green. They cover hostile tool names that try to close the data block, CSP hashes matching the inline code, text-only DOM writes, no network references, every case present with a deny, and an unreadable audit file.
+- Checked in headless Chromium: 14 runs and 14 deny rows rendered, no console errors; a page built with `</script><script>alert(1)</script><img onerror=...>` as a tool name showed it as text, opened no dialog and created no image. The first browser run found a JS syntax error the unit tests missed (a bad `\u` escape blanked the page); fixed, and a test now checks for it.
+- README: replay section, and the CI description now lists the dependency scan and the injection cases.
 
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.

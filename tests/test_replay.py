@@ -90,3 +90,8 @@ def test_main_fails_on_an_unreadable_audit_file(tmp_path):
     bad = tmp_path / "audit.jsonl"
     bad.write_text("not json\n")
     assert build.main(["--audit", str(bad), "--out", str(tmp_path / "p.html")]) == 1
+
+
+def test_page_script_has_no_broken_unicode_escapes():
+    # A bad \u escape is a JS syntax error that blanks the whole page (caught once in a browser).
+    assert not re.search(r"\\u(?![0-9a-fA-F]{4}|\{)", build.PAGE_SCRIPT)

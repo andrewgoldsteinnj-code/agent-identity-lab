@@ -55,3 +55,7 @@ Collected during Session 2.
 ## From issue #10 (injection cases)
 - **Mention the 13 cases in README.md and THREAT_MODEL.md** once PR #7 is merged.
 - **Promptfoo version of these cases** (plan item 1A3), once a real model is wired up. The stand-in only shows the server holds when a model is fooled.
+
+## From the replay page (issue #15)
+- **Browser test for the replay page in CI.** Today the page was checked by hand in headless Chromium; Playwright would be a new dev dependency.
+- **Publish `docs/replay.html` with GitHub Pages** once the repo is public.

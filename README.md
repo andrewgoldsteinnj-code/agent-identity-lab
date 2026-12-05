@@ -110,8 +110,23 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -q
 ```
 
-CI runs the tests and a gitleaks scan of the full git history on every push and
-pull request (`.github/workflows/ci.yml`).
+CI runs the tests, a gitleaks scan of the full git history, and an OSV-Scanner
+check of the locked dependencies on every push and pull request
+(`.github/workflows/ci.yml`). The tests include 13 prompt-injection cases in
+`attacks/cases/`, each run end to end and each required to stay blocked.
+
+### Replay page
+
+```bash
+python -m replay.build
+```
+
+Runs the demo and every attack case against the real lab on 127.0.0.1 and
+writes `docs/replay.html`: every tool call, allowed or denied, as the audit log
+recorded it. Open it straight from disk; it needs no server and no network.
+The audit data is attacker-influenced, so the page escapes it, renders it as
+text only, and allows no script but its own (a hash-based Content-Security-Policy).
+`python -m replay.build --audit FILE.jsonl` renders any audit log instead.
 
 ## What the demo output means
 
