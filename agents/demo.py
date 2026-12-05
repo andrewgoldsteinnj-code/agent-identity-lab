@@ -123,8 +123,11 @@ class LocalLab:
 
 
 @contextlib.contextmanager
-def local_lab(audit_path):
-    """Run the real issuer and tool server on 127.0.0.1 ephemeral ports."""
+def local_lab(audit_path, corpus=None):
+    """Run the real issuer and tool server on 127.0.0.1 ephemeral ports.
+
+    `corpus` is a list of document folders; the default is the demo corpus.
+    """
     from issuer.issuer import Issuer
     from issuer.server import JWKS_PATH, make_server as make_issuer_server
     from toolserver.audit import AuditLog
@@ -143,7 +146,7 @@ def local_lab(audit_path):
     try:
         issuer_url = start(make_issuer_server(issuer, port=0))
         jwks = fetch_jwks(issuer_url + JWKS_PATH, attempts=1)
-        tools = Tools(DEFAULT_CORPUS)
+        tools = Tools(DEFAULT_CORPUS if corpus is None else corpus)
         with AuditLog.open(audit_path) as audit:
             toolserver_url = start(make_server(tools=tools, jwks=jwks, issuer=issuer.issuer_url,
                                                audience=issuer.audience, audit=audit, port=0))
