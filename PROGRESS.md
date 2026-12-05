@@ -134,9 +134,12 @@
 - Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
 
-## Next (proposed, not yet approved)
-Deadline Sun Nov 29. Setup and Sessions 1 to 4 are merged. Session 5 is on branch `docs`, pending review.
+### 2026-12-05: v0.1 gate review
+- `RELEASE_NOTES.md` lists what v0.1 holds and checks each Phase 0 measure with evidence. All met except two that are Andrew's: making the repo public, and the explain-it test.
+- Security review of the PR #16 diff (Claude Code's built-in review): no findings at confidence 8 of 10 or above. The plan's claude-security whole-repo scan could not run in this session.
+- CI green on 46f97c8 (test, secret-scan, dependency-scan, sast). 281 tests pass locally.
+- CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
-- **Session 2b:** MCP transport. The tool server now speaks plain HTTP in front of `authorize_call` (D9). Swapping in MCP needs the `mcp` SDK dependency, which needs approval.
-- **Sessions 3 + 4:** merged (PR #6). Still open from SPEC: the optional real model (D10).
-- **Session 5:** done on branch `docs`. Still open from SPEC: MCP transport, the real-model env var, the scan F3 fix (Audit log box), and an unmodified Docker run.
+## Next (proposed, not yet approved)
+- Andrew reviews and merges PR #16, then the v0.1 tag once the repo is public and the explain-it test is done (RELEASE_NOTES.md, Gate review).
+- Phase 1 (v0.2): red team report and upstream contributions.

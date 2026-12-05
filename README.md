@@ -210,6 +210,9 @@ This is a lab, not a product. What it doesn't do yet:
   hide lines in the tool server's console output (not the audit file), and can
   send JSON that drops a request without an audit line. Details are in
   THREAT_MODEL.md under "Not covered".
+- **CI scanning is partial.** Semgrep, OSV-Scanner and gitleaks run; CodeQL,
+  Snyk and Trivy from the plan do not (RELEASE_NOTES.md says why). Semgrep's
+  rule packs are fetched at run time and are not pinned.
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

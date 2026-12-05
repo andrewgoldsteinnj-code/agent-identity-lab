@@ -60,3 +60,8 @@ Collected during Session 2.
 ## From the MCP server (plan 0B1)
 - **Audit `tools/list` and SDK-refused MCP requests** (foreign Host, bad JSON-RPC), so the log covers the whole MCP surface, not only tool calls.
 - **Drop `/call`** once nothing needs it, to shrink the attack surface to one front end.
+
+## From the v0.1 gate review
+- **Trivy image scan in CI** (plan 0C1). New tool, needs Andrew's OK.
+- **CodeQL** once the repo is public (free there; paid on a private repo).
+- **Run the claude-security whole-repo scan** in a session that has workflows turned on, as the plan's gate review asks.
