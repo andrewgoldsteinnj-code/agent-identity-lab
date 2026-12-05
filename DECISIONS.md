@@ -33,3 +33,12 @@ Chosen with Andrew: no real-model env var this session (that needs a provider pa
 
 ## D11: one `agents` container runs researcher then writer (Sessions 3 + 4)
 Each agent still has its own client and its own token. One container keeps the printed log in order, and `docker compose up --exit-code-from agents` returns the demo's result. Separate containers would interleave output and need a handoff channel.
+
+## D13: secure repo template (Dec 5, approved by Andrew)
+CODEOWNERS on `.github/`, `tests/` and `THREAT_MODEL.md`; Actions pinned to commit SHAs; read-only workflow token; Dependabot for pip, Actions and Docker; a dependency checklist in SECURITY.md and the PR template. The lockfile is `requirements-lock.txt` made by `pip freeze` in a clean Python 3.12 venv, not pip-tools, so no new tool. CI installs from it so tests run against the exact versions OSV-Scanner checks. `tests/test_repo_hygiene.py` checks the pins, the token, CODEOWNERS, Dependabot and that the lockfile matches `requirements.txt`. pytest is now pinned too.
+
+## D14: CI blocking threshold (Dec 5, approved by Andrew)
+Block on secrets (gitleaks) and on high or critical OSV findings with a fixed release. Medium, low and no-fix findings are printed and go on SECURITY.md's known-issues list. OSV-Scanner runs as a pinned, checksum-verified binary, like gitleaks (D2). `scripts/osv_gate.py` applies the threshold: alias entries (a PYSEC id and its GHSA id) count as one finding at the highest severity either carries, because PYSEC entries often carry none. A finding with no known severity and a fix blocks (fail closed), and so does a report the gate can't read. CI doesn't open issues itself, since that needs a write token; Claude files them in session.
+
+## D15: branch ruleset on main waits until the repo goes public (Dec 5, chosen by Andrew)
+GitHub answers 403 "Upgrade to GitHub Pro or make this repository public" for rulesets on this private repo, and classic branch protection has the same limit. Andrew chose to wait and turn the ruleset on when the repo goes public at the v0.1 release, rather than pay for GitHub Pro or go public early. Until then, main is guarded by the push deny rules in `.claude/settings.json` and by Andrew merging by hand.

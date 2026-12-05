@@ -78,6 +78,15 @@
 - Housekeeping: added f719448 and fee1088 to the merge-commit list above. Added the `agents` and `claude/ecstatic-goldberg-cec9u7` branches to NEXT.md's delete list (none deleted). Removed the now-done "tick the SPEC.md checkboxes" item from NEXT.md.
 - No code or dependency changes. Commits on this branch are authored `Claude <noreply@anthropic.com>`, as in Sessions 3 + 4.
 
+### 2026-12-05: Secure repo template and CI blocking threshold (merged as PR #9)
+- Both approved by Andrew on Dec 5 (DECISIONS D13, D14).
+- `.github/CODEOWNERS`, `.github/dependabot.yml` (pip, Actions, Docker), `.github/pull_request_template.md` (dependency checklist), `SECURITY.md` (blocking table, known issues, how to add a dependency).
+- `requirements-lock.txt`: full pinned set from `pip freeze`. Checked to match a Python 3.12 resolve. CI installs from it. pytest pinned to 9.2.0.
+- CI `dependency-scan` job: OSV-Scanner v2.7.1, checksum taken from the release's SHA256SUMS file, then `scripts/osv_gate.py` applies the threshold.
+- Tests written first and committed red (ee5b29e: collection error on the gate, 5 hygiene tests failed), then green.
+- Before CI ran: every package in the lockfile was queried against the OSV API directly. No findings.
+- Branch ruleset not applied: GitHub refuses rulesets on a private repo on the free plan (D15). Andrew's call.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.

@@ -11,7 +11,6 @@ Collected during setup and Session 1. None of these are in v0 scope unless Andre
 ## Guardrails
 - **PreToolUse hook that parses `git push` targets.** Sturdier than deny patterns for blocking pushes to main.
 - **Bash deny rules for reading secret files** (`cat .env*` and similar). The Read deny doesn't cover Bash.
-- **Pin pytest's version** in requirements-dev.txt.
 - **CI runs twice on PR branches** (push + pull_request). Could limit `push` to main.
 
 ## Identity
@@ -45,3 +44,10 @@ Collected during Session 2.
 - **Cloud environment setup script**: `/etc/docker/daemon.json` (the mirror.gcr.io registry mirror) was missing in the Session 5 container although the environment has a script that writes it.
 - **Repo-local git identity** with the GitHub noreply address, so session commits aren't authored by the global `Claude` identity.
 - **Run gitleaks locally across all branches and PR refs.** CI scans only the pushed ref's history.
+
+## From the secure template session (Dec 5)
+- **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
+- **Dockerfile installs from `requirements-lock.txt`**, so the image gets the same versions CI scans.
+- **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
+- **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
+- **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
