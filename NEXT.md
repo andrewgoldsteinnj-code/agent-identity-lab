@@ -40,3 +40,7 @@ Collected during Session 2.
 - **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
 - **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
 - **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
+
+## From issue #10 (injection cases)
+- **Mention the 13 cases in README.md and THREAT_MODEL.md** once PR #7 is merged.
+- **Promptfoo version of these cases** (plan item 1A3), once a real model is wired up. The stand-in only shows the server holds when a model is fooled.

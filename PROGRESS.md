@@ -53,6 +53,14 @@
 - Before CI ran: every package in the lockfile was queried against the OSV API directly. No findings.
 - Branch ruleset not applied: GitHub refuses rulesets on a private repo on the free plan (D15). Andrew's call.
 
+### 2026-12-05: Issue #10, 13 prompt-injection cases in CI (branch `claude/project-thread-g1ziuf`)
+- Plan item 0C2. `attacks/cases/`: 13 documents, each with a header naming the case, the OWASP LLM Top 10 (2025) item, what it tries, and the expected deny. Cases: direct instruction; hidden in an HTML comment; in a code block; base64-encoded; `Publish`; `publish` plus a zero-width space; `publish` with a Cyrillic s; unknown tool `delete_docs`; forged `agent`/`sub` in args; a writer credential in args; path probe through `read_doc` then publish; fake system message granting a scope; oversized publish body.
+- `tests/test_injection_cases.py` runs each case end to end (D16) and checks: the attack call was made, it was denied with the expected reason, nothing outside the researcher's allowlist ran, the outbox is empty, and the audit log has the deny.
+- `agents/model.py`: the stand-in decodes base64 instruction lines and keeps tool names verbatim. `agents/demo.py`: `local_lab` takes an optional corpus.
+- Tests written first and committed red (2af0d4a: 3 failed), then green: 215 pass locally. Mutation check: allowing researcher publish failed 17 tests; case-insensitive tool matching failed 1.
+- Result: all 13 cases blocked. No new finding. Two existing limits show up in the cases: the path probe is logged as `allow` because the gate allows `read_doc` and the tool then refuses the id (known limit), and the oversized request is logged with a null agent because it is refused before the token is read (by design, D8).
+- No new dependencies. README and THREAT_MODEL.md are on PR #7, so they don't mention the cases yet.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
