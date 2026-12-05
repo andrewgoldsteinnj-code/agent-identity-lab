@@ -1,4 +1,5 @@
-"""HTTP front end for the tool server (stdlib, not MCP yet; see DECISIONS D9).
+"""Plain HTTP front end for the tool server (stdlib; DECISIONS D9). The MCP front end,
+behind the same gate, is toolserver/mcp_server.py (D18); `main` serves both.
 
 Routes:
   POST /call   {"tool": "<name>", "args": {...}}  with  Authorization: Bearer <jwt>
@@ -179,21 +180,35 @@ def main() -> None:
     parser.add_argument("--jwks-url", default=None, help="default: <issuer-url>/.well-known/jwks.json")
     parser.add_argument("--audience", default=DEFAULT_AUDIENCE)
     parser.add_argument("--audit-log", default="audit.jsonl")
+    parser.add_argument("--mcp-port", type=int, default=8003, help="MCP endpoint port; -1 disables it")
+    parser.add_argument("--mcp-allowed-host", action="append", default=[],
+                        help="extra Host header the MCP endpoint accepts (DNS rebinding check)")
     args = parser.parse_args()
 
     issuer_url = args.issuer_url.rstrip("/")
     jwks = fetch_jwks(args.jwks_url or issuer_url + "/.well-known/jwks.json")
     with AuditLog.open(args.audit_log) as audit:
-        server = make_server(tools=Tools(DEFAULT_CORPUS), jwks=jwks, issuer=issuer_url,
+        tools = Tools(DEFAULT_CORPUS)
+        server = make_server(tools=tools, jwks=jwks, issuer=issuer_url,
                              audience=args.audience, audit=audit, host=args.host,
                              port=args.port, on_decision=print_decision)
         print(f"Tool server on http://{args.host}:{args.port}, audit log {args.audit_log}",
               flush=True)
+        mcp = None
+        if args.mcp_port >= 0:
+            from toolserver.mcp_server import LOCAL_HOSTS, McpServerThread, make_mcp_app
+            mcp = McpServerThread(make_mcp_app(
+                tools=tools, jwks=jwks, issuer=issuer_url, audience=args.audience,
+                audit=audit, allowed_hosts=(*LOCAL_HOSTS, *args.mcp_allowed_host),
+                on_decision=print_decision), host=args.host, port=args.mcp_port).start()
+            print(f"MCP tool server on {mcp.url}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            if mcp is not None:
+                mcp.stop()
             server.server_close()
 
 

@@ -27,7 +27,6 @@ Collected during Session 2.
 - **Allowlist from a config file** if the agents or tools grow past a handful (D6 keeps it in code for now).
 
 ## Agents and tool server (from Sessions 3 + 4)
-- **MCP transport** for the tool server (D9). Needs the `mcp` dependency, which needs approval.
 - **Real model through an env var** (D10), e.g. a provider package behind `LAB_MODEL`. Needs a dependency, which needs approval.
 - **Refetch the JWKS on an unknown `kid`**, so an issuer restart doesn't need a tool server restart.
 - **Pin the base image by digest** in the Dockerfile.
@@ -47,7 +46,6 @@ Collected during Session 2.
 
 ## From the secure template session (Dec 5)
 - **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
-- **Dockerfile installs from `requirements-lock.txt`**, so the image gets the same versions CI scans.
 - **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
 - **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
 - **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
@@ -59,3 +57,7 @@ Collected during Session 2.
 ## From the replay page (issue #15)
 - **Browser test for the replay page in CI.** Today the page was checked by hand in headless Chromium; Playwright would be a new dev dependency.
 - **Publish `docs/replay.html` with GitHub Pages** once the repo is public.
+
+## From the MCP server (plan 0B1)
+- **Audit `tools/list` and SDK-refused MCP requests** (foreign Host, bad JSON-RPC), so the log covers the whole MCP surface, not only tool calls.
+- **Drop `/call`** once nothing needs it, to shrink the attack surface to one front end.

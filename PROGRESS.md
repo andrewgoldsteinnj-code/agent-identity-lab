@@ -101,10 +101,17 @@
 - Checked in headless Chromium: 14 runs and 14 deny rows rendered, no console errors; a page built with `</script><script>alert(1)</script><img onerror=...>` as a tool name showed it as text, opened no dialog and created no image. The first browser run found a JS syntax error the unit tests missed (a bad `\u` escape blanked the page); fixed, and a test now checks for it.
 - README: replay section, and the CI description now lists the dependency scan and the injection cases.
 
+### 2026-12-05: MCP tool server (plan 0B1, branch `claude/project-thread-g1ziuf`)
+- Package approved by Andrew on Dec 5. Vetting (SECURITY.md checklist): `mcp` 2.3.0 is the official SDK, MIT, released 2026-10-02; the 13 packages it adds were checked against the OSV API on Dec 5 with no findings; lock regenerated in a clean Python 3.12 venv.
+- `toolserver/mcp_server.py` (D18); `McpLabClient` in `agents/client.py`; `local_lab` starts the MCP server too; `python -m toolserver.server` serves `/call` on 8002 and `/mcp` on 8003; `python -m agents.demo` uses MCP by default (`--transport http` for `/call`); compose uses MCP.
+- Tests written first and committed red (03bb566: collection error), then green: 255 pass locally. The 13 injection cases now run over both transports. Mutation check: bypassing the gate in the MCP handler failed 21 tests.
+- Checked by hand: issuer + `python -m toolserver.server` + `python -m agents.demo` exited 0 over MCP and over HTTP. `docker compose up --build --attach agents --exit-code-from agents` exited 0 over MCP, but only with the session's proxy CA added to a scratch copy of the Dockerfile (as in Session 5); the committed Dockerfile still hasn't been built unmodified.
+- SPEC: MCP box ticked.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
-- The tool server speaks plain JSON over HTTP, not MCP (D9).
+- MCP protocol messages other than tool calls (`initialize`, `tools/list`, SDK-refused requests) write no audit line (D18).
 - The stand-in model is scripted to fall for the injection. It shows the server stops a fooled model; it says nothing about how often a real model is fooled. No real model is wired up yet (NEXT.md).
 - The tool server fetches the JWKS once at startup. Restarting the issuer alone breaks every call until the tool server restarts too.
 - The audit line records the authorization decision only. An allowed call whose tool then rejects its args is still logged as `allow`.

@@ -9,7 +9,7 @@ A small public reference showing per-agent identity, short-lived JWTs and deny-b
 - [x] **issuer/**: a local, DEV-ONLY token issuer, labelled "simulated OIDC".
   - Generates a signing key at startup. The key is never saved to the repo.
   - Mints JWTs with a 5-minute expiry, an audience for the tool server, and per-agent scopes.
-- [ ] **toolserver/**: an MCP tool server.
+- [x] **toolserver/**: an MCP tool server.
   - Checks signature, issuer, audience and expiry.
   - Maps each agent identity to an allowlist of tools.
   - Denies anything else by default.
