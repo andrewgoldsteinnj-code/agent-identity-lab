@@ -141,5 +141,5 @@
 - CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
 ## Next (proposed, not yet approved)
-- Andrew reviews and merges PR #16, then the v0.1 tag once the repo is public and the explain-it test is done (RELEASE_NOTES.md, Gate review).
+- v0.1 tagged on main (4f98844) with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.
 - Phase 1 (v0.2): red team report and upstream contributions.

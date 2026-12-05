@@ -1,10 +1,11 @@
 # Release notes
 
-## v0.1 (not tagged yet)
+## v0.1 (tagged Dec 5, 2026, repo private)
 
 The first release: one agent that can only use the tools it is allowed to, and
-a page that shows when it was stopped. Tagging waits for the two open gate
-items at the bottom.
+a page that shows when it was stopped. Tag `v0.1` is on main at 4f98844 (the
+merge of PR #16). Andrew chose to tag it while the repo stays private, so the
+public-repo measure is waived. The explain-it test is still to do.
 
 ### What is in it
 
@@ -39,11 +40,11 @@ branch `claude/project-thread-g1ziuf` at commit 46f97c8 (PR #16).
 | At least 10 prompt-injection cases run in CI and all stay blocked | Met | 13 cases in `attacks/cases/`, run by `tests/test_injection_cases.py` over HTTP and MCP; CI `test` job green |
 | Replay page shows at least one blocked attack end to end | Met | `docs/replay.html` has 11 denied calls (10 `tool_not_allowed`, 1 `insufficient_scope`); checked in headless Chromium (PROGRESS.md) |
 | No secrets in the repo history | Met | CI `secret-scan` job runs gitleaks over the full history (`fetch-depth: 0`); green on 46f97c8 |
-| CI green | Met on PR #16 | `test`, `secret-scan`, `dependency-scan`, `sast` all passed on 46f97c8. Green on main follows the merge. |
+| CI green on main | Met | `test`, `secret-scan`, `dependency-scan`, `sast` all passed on main at 4f98844. |
 | Security review of the new code: no open high or critical findings | Met, with a gap | Claude Code's built-in security review of the PR #16 diff found nothing at confidence 8 of 10 or above. The plan names the claude-security whole-repo scan; that scan could not run in this session (it needs a workflow feature that was off). Earlier tool server findings are low and listed in THREAT_MODEL.md. Semgrep: 0 findings. |
 | Release notes, README known limits updated | Met | This file; README "Known limits" |
-| Repo is public | Open | Andrew's call. Before going public, check the old merge commits that carry a personal email, then turn on the main branch ruleset (DECISIONS D15). |
-| Andrew's explain-it test | Open | Andrew walks through the release without AI in about 10 minutes. |
+| Repo is public | Waived | On Dec 5 Andrew chose to keep every repo private and tag v0.1 anyway. Before going public later, check the old merge commits that carry a personal email, then turn on the main branch ruleset (DECISIONS D15). |
+| Andrew's explain-it test | Pending | Andrew walks through the release without AI in about 10 minutes. |
 
 ### Plan items not covered
 
