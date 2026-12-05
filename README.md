@@ -111,8 +111,8 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -q
 ```
 
-CI runs the tests, a gitleaks scan of the full git history, and an OSV-Scanner
-check of the locked dependencies on every push and pull request
+CI runs the tests, a gitleaks scan of the full git history, an OSV-Scanner
+check of the locked dependencies, and a Semgrep scan of the code on every push and pull request
 (`.github/workflows/ci.yml`). The tests include 13 prompt-injection cases in
 `attacks/cases/`, each run end to end and each required to stay blocked.
 

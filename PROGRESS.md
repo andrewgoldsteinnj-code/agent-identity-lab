@@ -113,6 +113,12 @@
 - `toolserver/policies/lab.cedar` plus a schema; `toolserver/policy.py` asks Cedar and derives `AGENT_TOOLS` from the policy; the gate passes the token's scopes (D19).
 - Tests written first and committed red (e29b7ab: 13 failed), then green: 269 pass locally. Mutation check: a policy line letting the researcher publish failed 17 tests.
 
+### 2026-12-05: Semgrep SAST stage in CI (plan 0C1)
+- Approved by Andrew on Dec 5. `semgrep` 1.188.0 (LGPL-2.1, CI-only, released 2026-12-02). New CI job `sast` and `scripts/semgrep_gate.py` (D20).
+- Tests written first and committed red (ba64f35: collection error plus the hygiene check), then green.
+- Local run on the repo: 209 rules, 0 findings. Sanity check on a scratch file: `subprocess.call(x, shell=True)` came back ERROR and `pickle.loads` WARNING, so the rules do fire.
+- OSV on Semgrep's own lock: `mcp` 1.29.0 (one HIGH, four MODERATE) and `wcmatch` 8.5.2 (MODERATE). Listed in SECURITY.md as CI tooling, not blocking.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
