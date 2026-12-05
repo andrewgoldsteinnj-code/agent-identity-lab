@@ -35,6 +35,7 @@ Collected during Session 2.
 - **Record tool errors in the audit log**, not just the authorization decision.
 
 ## From the secure template session (Dec 5)
+- **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
 - **Dockerfile installs from `requirements-lock.txt`**, so the image gets the same versions CI scans.
 - **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
 - **SAST stage** (Semgrep Community or CodeQL, from plan item 0C1). CodeQL on a private repo needs a paid plan.
