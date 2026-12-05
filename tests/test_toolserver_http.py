@@ -236,3 +236,88 @@ def test_fetch_jwks_retries_after_a_non_json_reply(monkeypatch):
     monkeypatch.setattr(srv.urllib.request, "build_opener", lambda *a: Opener())
     monkeypatch.setattr(srv.time, "sleep", lambda s: None)
     assert srv.fetch_jwks("http://issuer/jwks", attempts=3) == {"keys": []}
+
+
+# --- request bodies that used to escape the audit log (security scan F3) --------------
+
+
+@pytest.mark.parametrize("data", [
+    b"[" * 16000,  # nested past the recursion limit: RecursionError
+    b'{"tool": "publish", "args": {"x": ' + b"1" * 5000 + b"}}",  # over int_max_str_digits: ValueError
+], ids=["deep_nesting", "huge_integer"])
+def test_body_json_cannot_parse_is_400_and_logged(issuer, base_url, sink, data):
+    headers = {"Authorization": _bearer(issuer, "researcher"), "Content-Type": "application/json"}
+    status, body = _raw(f"{base_url}/call", data, headers)
+    assert (status, body["decision"], body["reason"]) == (400, "deny", "invalid_request")
+    (line,) = _lines(sink)
+    assert (line["agent"], line["decision"], line["reason"]) == (None, "deny", "invalid_request")
+
+
+def _serve(tools, verify_kwargs, audit, timeout=None):
+    server = make_server(tools=tools, audit=audit, port=0, **verify_kwargs)
+    if timeout is not None:
+        server.RequestHandlerClass.timeout = timeout
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def test_body_read_timeout_is_400_and_logged(tools, verify_kwargs, sink):
+    import socket
+    server = _serve(tools, verify_kwargs, AuditLog(sink), timeout=0.3)
+    try:
+        host, port = server.server_address[:2]
+        with socket.create_connection((host, port), timeout=5) as conn:
+            conn.sendall(b"POST /call HTTP/1.1\r\nHost: lab\r\nContent-Length: 100\r\n\r\n{\"tool\"")
+            raw = b""
+            while chunk := conn.recv(4096):  # headers and body can arrive separately
+                raw += chunk
+            reply = raw.decode()
+        assert reply.startswith("HTTP/1.0 400") or reply.startswith("HTTP/1.1 400")
+        assert "body not received" in reply
+        (line,) = _lines(sink)
+        assert (line["decision"], line["reason"]) == ("deny", "invalid_request")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+class _BrokenSink:
+    def write(self, _):
+        raise OSError("disk full")
+
+    def flush(self):
+        pass
+
+
+def test_invalid_request_is_denied_with_audit_unavailable_if_audit_fails(tools, verify_kwargs):
+    server = _serve(tools, verify_kwargs, AuditLog(_BrokenSink()))
+    try:
+        host, port = server.server_address[:2]
+        status, body = _raw(f"http://{host}:{port}/call", b"not json",
+                            {"Content-Type": "application/json"})
+        assert (status, body["decision"], body["reason"]) == (400, "deny", "audit_unavailable")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_unread_body_is_not_parsed_as_a_second_request(tools, verify_kwargs, sink):
+    # Guard: the server speaks HTTP/1.0, so it closes after one request even if
+    # the client asks for keep-alive. Leftover body bytes can't become a request.
+    import socket
+    server = _serve(tools, verify_kwargs, AuditLog(sink), timeout=1)
+    try:
+        host, port = server.server_address[:2]
+        hidden = b'POST /call HTTP/1.0\r\nContent-Length: 2\r\n\r\n{}'
+        first = (b"POST /call HTTP/1.0\r\nConnection: keep-alive\r\n"
+                 b"Transfer-Encoding: chunked\r\n\r\n")  # no Content-Length
+        with socket.create_connection((host, port), timeout=5) as conn:
+            conn.sendall(first + hidden)
+            replies = b""
+            while chunk := conn.recv(4096):
+                replies += chunk
+        assert replies.count(b"HTTP/1.0 400") == 1
+        assert len(_lines(sink)) == 1
+    finally:
+        server.shutdown()
+        server.server_close()

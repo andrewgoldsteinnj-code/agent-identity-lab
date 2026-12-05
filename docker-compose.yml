@@ -1,5 +1,6 @@
 # Agent Identity Lab: issuer, tool server and both agents, on a private network.
-# No ports are published, so nothing is reachable from the host or outside.
+# No ports are published on the host's interfaces. Other containers on this network
+# can reach the services, and on Linux the host can reach container IPs directly.
 #   docker compose up --build --attach agents --exit-code-from agents
 name: agent-identity-lab
 

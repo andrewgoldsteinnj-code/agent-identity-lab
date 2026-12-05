@@ -34,6 +34,9 @@ Chosen with Andrew: no real-model env var this session (that needs a provider pa
 ## D11: one `agents` container runs researcher then writer (Sessions 3 + 4)
 Each agent still has its own client and its own token. One container keeps the printed log in order, and `docker compose up --exit-code-from agents` returns the demo's result. Separate containers would interleave output and need a handoff channel.
 
+## D12: a malformed request whose audit line fails is denied as `audit_unavailable` (Session 6)
+Chosen with Andrew. Before, `_invalid` swallowed an audit-write failure and still answered `invalid_request`, so a request could be denied with no line and no sign that logging had failed. It now answers `audit_unavailable`, the same reason the gate gives (D8). The request is denied either way. Any exception while reading or parsing a `/call` body (not only `JSONDecodeError`) is now an `invalid_request`, which closes security scan finding F3. The status stays the request's own (400, or 413 for an oversized body); only the gate's denies are 403. As in the gate, `audit_unavailable` means the write or the flush raised, so in rare cases a line may still reach disk.
+
 ## D13: secure repo template (Dec 5, approved by Andrew)
 CODEOWNERS on `.github/`, `tests/` and `THREAT_MODEL.md`; Actions pinned to commit SHAs; read-only workflow token; Dependabot for pip, Actions and Docker; a dependency checklist in SECURITY.md and the PR template. The lockfile is `requirements-lock.txt` made by `pip freeze` in a clean Python 3.12 venv, not pip-tools, so no new tool. CI installs from it so tests run against the exact versions OSV-Scanner checks. `tests/test_repo_hygiene.py` checks the pins, the token, CODEOWNERS, Dependabot and that the lockfile matches `requirements.txt`. pytest is now pinned too.
 

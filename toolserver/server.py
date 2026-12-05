@@ -4,8 +4,9 @@ Routes:
   POST /call   {"tool": "<name>", "args": {...}}  with  Authorization: Bearer <jwt>
   GET  /healthz
 
-Every POST /call writes exactly one audit line. A tool runs only after
-`authorize_call` allows it. Binds 127.0.0.1 by default.
+Every POST /call writes one audit line, or is denied with audit_unavailable
+if the line can't be written. A tool runs only after `authorize_call` allows
+it. Binds 127.0.0.1 by default.
 Run with: python -m toolserver.server
 """
 
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER
 from toolserver.audit import AuditLog
-from toolserver.gate import CallDenied, authorize_call
+from toolserver.gate import AUDIT_UNAVAILABLE, CallDenied, authorize_call
 from toolserver.tools import ToolError, Tools
 
 MAX_BODY_BYTES = 16384
@@ -75,12 +76,14 @@ def make_server(
 
         def _invalid(self, status: int, detail: str) -> None:
             # Not a well-formed call, but still a request that reached /call: log it.
+            # If the line can't be written, say so, as the gate does (DECISIONS D8, D12).
+            reason = INVALID_REQUEST
             try:
                 audit.record(None, None, "deny", INVALID_REQUEST)
             except Exception:
-                pass  # denied either way
-            report(None, None, "deny", INVALID_REQUEST)
-            self._send(status, {"decision": "deny", "reason": INVALID_REQUEST, "detail": detail})
+                reason = AUDIT_UNAVAILABLE
+            report(None, None, "deny", reason)
+            self._send(status, {"decision": "deny", "reason": reason, "detail": detail})
 
         def _read_call(self):
             try:
@@ -93,8 +96,15 @@ def make_server(
             if length <= 0:
                 return None, (400, "empty body")
             try:
-                body = json.loads(self.rfile.read(length))
-            except (json.JSONDecodeError, UnicodeDecodeError):
+                raw = self.rfile.read(length)
+            except OSError:  # includes TimeoutError from a stalled body
+                self.close_connection = True
+                return None, (400, "body not received")
+            try:
+                body = json.loads(raw)
+            except Exception:
+                # Not only bad JSON: deep nesting raises RecursionError and an
+                # over-long integer raises ValueError.
                 return None, (400, "body must be JSON")
             if not isinstance(body, dict) or not isinstance(body.get("tool"), str):
                 return None, (400, "body needs a string 'tool'")
@@ -107,7 +117,11 @@ def make_server(
             if self.path != "/call":
                 self._send(404, {"error": "not_found"})
                 return
-            call, error = self._read_call()
+            try:
+                call, error = self._read_call()
+            except Exception:  # anything unforeseen is still a logged deny
+                self.close_connection = True
+                call, error = None, (400, "bad request")
             if error:
                 self._invalid(*error)
                 return
