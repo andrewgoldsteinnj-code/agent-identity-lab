@@ -119,6 +119,10 @@
 - Local run on the repo: 209 rules, 0 findings. Sanity check on a scratch file: `subprocess.call(x, shell=True)` came back ERROR and `pickle.loads` WARNING, so the rules do fire.
 - OSV on Semgrep's own lock: `mcp` 1.29.0 (one HIGH, four MODERATE) and `wcmatch` 8.5.2 (MODERATE). Listed in SECURITY.md as CI tooling, not blocking.
 
+### 2026-12-05: "How this was built" write-up (plan 0D2)
+- `HOW_THIS_WAS_BUILT.md` at the repo root (not in `docs/`, which is the demo's search corpus). Covers how much the AI wrote, CLAUDE.md rules, the Claude Code deny rules and Stop hook with their weak spots, the red/green loop, CI gates, package approvals, things the process caught, and limits. Every claim points at a file in the repo.
+- The "What Andrew checked" section is left for Andrew to write in his own words.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.

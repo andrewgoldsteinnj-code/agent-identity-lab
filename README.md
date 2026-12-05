@@ -220,6 +220,9 @@ This lab was built with [Claude Code](https://claude.com/claude-code) and
 reviewed by Andrew Goldstein. Design decisions are in
 [DECISIONS.md](DECISIONS.md), the build log is in [PROGRESS.md](PROGRESS.md),
 and ideas not yet scheduled are in [NEXT.md](NEXT.md).
+[HOW_THIS_WAS_BUILT.md](HOW_THIS_WAS_BUILT.md) explains how the AI was kept in
+bounds: the rules it worked under, the guardrails and CI gates every change
+passed, and where those controls are weak.
 
 ## License
 
