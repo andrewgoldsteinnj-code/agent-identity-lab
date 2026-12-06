@@ -17,7 +17,7 @@ The log has one JSON line per tool call: `time`, `agent`, `tool`, `decision`, `r
 | `lab_agent_tool_outside_allowlist` | a verified agent is denied with `tool_not_allowed` | high | injected instructions, cases 01 to 04 and 09 to 12, the demo | LLM01, LLM06; ATLAS AML.T0051.001, AML.T0053 |
 | `lab_agent_unknown_tool` | a call names a tool that doesn't exist | medium | cases 05 to 08 | LLM01, LLM06; ATLAS AML.T0053 |
 | `lab_tool_name_hidden_characters` | the tool name has a character outside printable ASCII | high | cases 06, 07; finding F2 | LLM01; ATLAS AML.T0068 |
-| `lab_tool_name_oversized` | the tool name is over 256 characters | medium | finding F1 | LLM10; ATLAS AML.T0029 |
+| `lab_tool_name_oversized` | the tool name was over 128 characters, so the log cut it short (`...(+N chars)`) | medium | finding F1 | LLM10; ATLAS AML.T0029 |
 | `lab_forged_or_foreign_token` | the token fails on signature, issuer, audience or format | high | a token signed with someone else's key | LLM06; Agentic ASI03 |
 | `lab_invalid_request` | the server refused a malformed or oversized body | low | case 13 | LLM10; ATLAS AML.T0029 |
 | `lab_tool_call_denied` | any deny (informational, base event for the next rule) | informational | all of the above | |
@@ -85,9 +85,8 @@ table name; put the table (for example a custom `AgentLabAudit_CL`) in front.
   also drops events whose `agent` is null, so unauthenticated bursts need
   `fillnull value="(none)" agent` before the `stats`.
 - **Elastic needs a mapping.** Regex rules need `tool` mapped as a `keyword`.
-  The default dynamic mapping sets `ignore_above: 256`, so a 2000-character
-  tool name is not indexed and the oversized-name rule can't see it. Raise
-  `ignore_above` for `tool`, or use a runtime field.
+  The log caps tool names at 128 characters plus a short suffix, which fits
+  under the default `ignore_above: 256`.
 - **Time field.** The log's time is in `time`. Splunk needs it as `_time` and
   Elastic as `@timestamp` at ingest.
 - **RT-02 is invisible here.** A writer token minted by an outsider produces a
