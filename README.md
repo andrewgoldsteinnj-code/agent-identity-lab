@@ -129,6 +129,15 @@ The audit data is attacker-influenced, so the page escapes it, renders it as
 text only, and allows no script but its own (a hash-based Content-Security-Policy).
 `python -m replay.build --audit FILE.jsonl` renders any audit log instead.
 
+### Detection rules
+
+`detections/` holds Sigma rules that alert on the lab's attacks from the
+audit log, sample logs from real lab runs, and the rules converted for Splunk,
+Elastic and Microsoft Sentinel. `tests/test_detections.py` checks that each
+rule fires on its attack and stays quiet on clean traffic. See
+[detections/README.md](detections/README.md), including its known limits: the
+rules have not yet been run in a live SIEM.
+
 ## What the demo output means
 
 Both ways of running print these lines. Under Docker, Compose puts a

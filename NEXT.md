@@ -70,3 +70,11 @@ Collected during Session 2.
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
 - **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
+
+## From the Sigma rules (plan 3B1)
+- **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
+- **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.
+- **Heartbeat or log-volume check** for the audit log, since `audit_unavailable` leaves no line.
+- **Rules for Falco output** once Phase 2 runs the lab on Kubernetes.
+- **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
+

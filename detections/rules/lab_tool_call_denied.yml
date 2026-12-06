@@ -1,0 +1,21 @@
+title: Lab Tool Call Denied
+id: 4ff4c330-dff3-4854-9cb9-e90b187e72e3
+name: lab_tool_call_denied
+status: experimental
+description: |
+  Any denied tool call. Informational on its own; it is the base event for the
+  burst rule below.
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    decision: deny
+  condition: selection
+falsepositives:
+  - Every deny matches; use the correlation rule for alerting
+level: informational
