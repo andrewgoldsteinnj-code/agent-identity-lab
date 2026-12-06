@@ -41,6 +41,10 @@ The threats this covers, the tests for each, and what it doesn't cover are in
 The same controls, written as a standard with a framework mapping and a
 worked intake-to-approval example, are in [docs/standard/](docs/standard/README.md).
 
+An SSP-style practice package (not an ATO) built on that mapping, with a system
+description, boundary diagrams, NIST SP 800-53 control narratives and a POA&M,
+is in [docs/ssp/](docs/ssp/README.md).
+
 ## How it fits together
 
 ```
@@ -63,6 +67,7 @@ writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key fro
 | `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
 | `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
 | `docs/standard/` | The AI agent security standard: the lab's controls as requirements, mapped to OWASP, MITRE ATLAS, NIST AI RMF and NIST SP 800-53, plus an intake-to-approval walkthrough. Not part of the corpus (the corpus reads only `*.md` directly inside `docs/`). |
+| `docs/ssp/` | The SSP practice package: system description, boundary diagrams, 800-53 control narratives and the POA&M. Practice only, not an ATO. Not part of the corpus. |
 | `tests/` | pytest suite. |
 
 ## Run it
@@ -299,6 +304,9 @@ This is a lab, not a product. What it doesn't do yet:
 - **CI scanning is partial.** Semgrep, OSV-Scanner and gitleaks run; CodeQL,
   Snyk and Trivy from the plan do not (RELEASE_NOTES.md says why). Semgrep's
   rule packs are fetched at run time and are not pinned.
+- **The SSP package is practice.** It covers the 42 SP 800-53 controls the
+  standard maps, not a baseline, and nobody has assessed or authorized the
+  lab (docs/ssp/README.md).
 - **Kubernetes is a local kind deployment, checked in a cloud sandbox.** It
   ran there only with two sandbox-only workarounds (old cgroup v1 kernel,
   missing kernel capability) that are not in the repo, so it has not yet been

@@ -95,6 +95,13 @@ Collected during Session 2.
 - **Pin the Cilium images by digest** in the README install command.
 - **Threat model section for the cluster** (plan 2C4) and Falco rules (2C3).
 
+## From the SSP practice package (D29)
+- **Kubernetes STIG or CIS benchmark results** for the kind cluster (plan 3C2, kube-bench or OpenSCAP; a new tool, needs approval), attached to the package.
+- **Full baseline coverage**: list the rest of the Moderate baseline with a one-line status each (most inherited or not applicable for a lab), after checking the baseline against SP 800-53B.
+- **OSCAL export** of the SSP and POA&M, if a federal reader asks for machine-readable files.
+- **POA&M as a spreadsheet** in the FedRAMP template's column order, if wanted. The CSV opens in Excel already.
+- **Check the diagram arrows against the NetworkPolicies** in a test, as the ports table is checked against the manifests.
+- **Two stale lines in the standard**: IFC-1 says scan finding F1 is in NEXT.md and UCH-3 says F2 is; both were fixed (`reports/red-team-report.md`, F1 to F3). The SSP narratives already say fixed.
 ## From Identity Lab v2, session 1 (D29)
 - **Assertion replay check** on `jti`, if Entra documents one for federated assertions (not checked).
 - **Assertions with several audiences**: PyJWT accepts an `aud` list that contains the expected value; check what Entra does and match it.

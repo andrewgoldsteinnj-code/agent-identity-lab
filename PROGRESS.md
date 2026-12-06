@@ -200,6 +200,10 @@
 - `docs/standard/06-build-and-supply-chain.md` cited `scripts/osv_gate.py` and its tests, which moved to appsec-pipeline (PR 29). It now cites the hygiene tests that pin that workflow.
 - Six decisions were all numbered D23. They are now D23 (doc id pattern) to D28 (Kubernetes), in file order, with every reference updated. A stale copy of the old D22 text under D23 was removed.
 
+### 2026-12-06: SSP practice package (plan 3C1, D29)
+- `docs/ssp/`: system description with a practice categorization (Moderate), users and roles, components, ports table, and Mermaid boundary diagrams for Compose and kind; narratives for all 42 SP 800-53 controls the standard maps (16 Implemented, 23 Partially implemented, 3 Planned); a POA&M of 20 rows (15 open, 5 risk accepted) covering every Partial or Gap standard control, RT-01's residual, RT-02 and SECURITY.md's accepted advisories.
+- `scripts/render_ssp.py` builds `poam.md` and the control index; `tests/test_ssp.py` (209 tests) keeps the package in step with the standard, the manifests and the cited tests.
+- Full suite: 708 passed locally. CI not run: Actions is blocked by billing.
 ### 2026-12-06: Identity Lab v2, session 1: simulated Entra token service (D29)
 - Plan: the "Identity Lab v2 on Azure" doc in the project. Andrew chose this repo for v2, landing after the clean public copy.
 - `entra/directory.py` (apps, federated credentials with Microsoft's documented limits, app roles and grants), `entra/lab_tenant.py` (sample tenant: researcher and writer trust one upstream subject each; toolserver defines `Tools.Read` and `Tools.Publish`), `entra/sim.py` (token endpoint logic and audit), `entra/server.py` (stdlib HTTP, Entra v2.0 paths, form bodies only, no repeated parameters, 16 KB cap).
