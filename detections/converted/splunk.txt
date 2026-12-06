@@ -19,7 +19,7 @@ sourcetype="agent_identity_lab:audit"
 
 ### detections/rules/lab_tool_name_oversized.yml
 sourcetype="agent_identity_lab:audit"
-| regex tool=".{257}" | table agent
+| regex tool="\\.\\.\\.\\(\\+[0-9]+ chars\\)$" | table agent
 
 ### detections/rules/lab_agent_deny_burst.yml (correlation; first query is the base rule)
 sourcetype="agent_identity_lab:audit" decision="deny"

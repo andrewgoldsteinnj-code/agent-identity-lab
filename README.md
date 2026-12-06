@@ -139,7 +139,7 @@ broken probe can't pass as a block. To remove everything:
 The manifests are plain YAML applied with `kubectl apply -k`; a Helm chart is
 the next step (NEXT.md). The demo still runs both agents in one pod (D11), so
 both share the `lab-agents` ServiceAccount, and lab tokens still come from the
-simulated OIDC issuer, not from Kubernetes (DECISIONS D23).
+simulated OIDC issuer, not from Kubernetes (DECISIONS D28).
 
 ### Tests
 
@@ -283,7 +283,7 @@ This is a lab, not a product. What it doesn't do yet:
   an agent and get its network access. The audit log lives on an `emptyDir`
   and goes away with the tool server pod. kind's default network plugin did
   not enforce NetworkPolicy in testing, so the kind config turns it off for
-  Cilium (DECISIONS D23).
+  Cilium (DECISIONS D28).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

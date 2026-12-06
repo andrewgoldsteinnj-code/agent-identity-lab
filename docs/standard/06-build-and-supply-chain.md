@@ -16,13 +16,12 @@ can't read also blocks.
 **Why.** Agent frameworks pull in large dependency trees, and a poisoned
 package runs with the agent's credentials.
 
-**In the lab.** `requirements-lock.txt`, OSV-Scanner as a pinned,
-checksum-verified binary, and `scripts/osv_gate.py` for the threshold
-(DECISIONS D13, D14). Dependabot watches pip, Actions and Docker.
+**In the lab.** `requirements-lock.txt`, scanned by OSV-Scanner in the shared
+appsec-pipeline workflow, which holds the threshold and its tests since Dec 6
+(DECISIONS D13, D14, D26). Dependabot watches pip, Actions and Docker.
 Tests: `tests/test_repo_hygiene.py::test_every_requirement_is_in_the_lockfile_at_the_same_version`,
-`tests/test_repo_hygiene.py::test_ci_installs_from_the_lockfile_and_scans_it`,
-`tests/test_osv_gate.py::test_high_or_critical_with_fix_blocks`,
-`tests/test_osv_gate.py::test_unreadable_report_fails_closed`.
+`tests/test_repo_hygiene.py::test_ci_installs_from_the_lockfile`,
+`tests/test_repo_hygiene.py::test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile`.
 
 **How to check.** Add a package with a known high finding on a branch. CI must
 fail.
@@ -37,11 +36,12 @@ commit SHA, and runs a secret scan and a static analysis scan on every change.
 **Why.** A CI job with write access and a floating action tag is a supply chain
 attack waiting for one compromised maintainer.
 
-**In the lab.** `.github/workflows/ci.yml` runs gitleaks, OSV-Scanner and
-Semgrep with a read-only token and SHA-pinned actions (DECISIONS D2, D13, D20).
+**In the lab.** `.github/workflows/ci.yml` calls the shared appsec-pipeline
+workflow, pinned to a commit, which runs gitleaks, OSV-Scanner and Semgrep, with
+a read-only token and SHA-pinned actions (DECISIONS D2, D13, D20, D26).
 Tests: `tests/test_repo_hygiene.py::test_every_action_is_pinned_to_a_commit_sha`,
 `tests/test_repo_hygiene.py::test_workflow_token_is_read_only`,
-`tests/test_semgrep_gate.py::test_scan_errors_fail_closed`.
+`tests/test_repo_hygiene.py::test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile`.
 
 **How to check.** Read the workflow permissions and action references. Every
 `uses:` line must end in a 40-character SHA.

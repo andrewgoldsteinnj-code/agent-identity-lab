@@ -1,4 +1,4 @@
-"""Static checks on deploy/kubernetes/ (DECISIONS D23). Plain text, no YAML dependency.
+"""Static checks on deploy/kubernetes/ (DECISIONS D28). Plain text, no YAML dependency.
 
 These run without a cluster. scripts/k8s_smoke.sh checks the same guardrails
 against a live kind cluster.
@@ -157,5 +157,5 @@ def test_admission_policy_denies_and_is_bound_to_the_lab_namespace():
 
 
 def test_kind_config_turns_off_the_default_cni():
-    """kindnet didn't enforce NetworkPolicy in the test sandbox (D23); Cilium did."""
+    """kindnet didn't enforce NetworkPolicy in the test sandbox (D28); Cilium did."""
     assert re.search(r"disableDefaultCNI:\s*true", (K8S / "kind-cluster.yaml").read_text())

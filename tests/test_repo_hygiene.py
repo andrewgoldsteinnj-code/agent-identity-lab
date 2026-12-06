@@ -73,7 +73,7 @@ def test_ci_installs_from_the_lockfile():
 
 
 def test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile():
-    """D23: gitleaks, OSV-Scanner, Semgrep and the SBOM come from appsec-pipeline, pinned to a commit."""
+    """D26: gitleaks, OSV-Scanner, Semgrep and the SBOM come from appsec-pipeline, pinned to a commit."""
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert re.search(
         r"uses: andrewgoldsteinnj-code/appsec-pipeline/\.github/workflows/appsec\.yml@[0-9a-f]{40}\b", ci

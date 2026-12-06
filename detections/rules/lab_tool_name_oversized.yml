@@ -1,11 +1,12 @@
-title: Lab Tool Name Longer Than 256 Characters
+title: Lab Tool Name Cut Short In The Audit Log
 id: 8bd2a8ba-858b-4ec1-9b05-28b0ba0c364d
 status: experimental
 description: |
-  A request named a tool longer than 256 characters. The server logs the name
-  even when the caller has no token, so long names can fill the disk, and the
-  log fails closed when it can't write (finding F1). No real tool name is
-  close to this length.
+  A request named a tool longer than the audit log keeps. Since the F1 fix the
+  server cuts caller-chosen text to 128 characters and appends
+  "...(+N chars)", so this rule matches that marker rather than a length. No
+  real tool name is close to 128 characters. Before the fix, long names could
+  fill the disk, and the log fails closed when it can't write (finding F1).
   OWASP LLM10:2025. MITRE ATLAS AML.T0029 (Denial of AI Service).
 references:
   - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/THREAT_MODEL.md
@@ -18,7 +19,7 @@ logsource:
   service: toolserver_audit
 detection:
   selection:
-    tool|re: '.{257}'
+    tool|re: '\.\.\.\(\+[0-9]+ chars\)$'
   condition: selection
 fields:
   - agent

@@ -17,5 +17,5 @@ decision =~ "deny"
 tool matches regex "[^ -~]"
 
 ### detections/rules/lab_tool_name_oversized.yml
-tool matches regex ".{257}"
+tool matches regex "\\.\\.\\.\\(\\+[0-9]+ chars\\)$"
 

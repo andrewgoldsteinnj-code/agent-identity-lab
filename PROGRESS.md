@@ -138,9 +138,9 @@
 - Every control is mapped to the OWASP LLM Top 10 2026, the OWASP Agentic Top 10 2026, MITRE ATLAS 2026.11, NIST AI RMF 1.0 and NIST SP 800-53 Rev. 5.2.0. Every ID was checked against its source on Dec 6 (`docs/standard/sources.md`). No mapping cell is blank; `none` and `all` carry a note.
 - `docs/standard/intake-walkthrough.md`: a fictional call-notes agent at a fictional bank taken from intake to a pilot approval with conditions and named residual risks. It ends with the four lab gaps that would block it (AID-4, TAC-7, IFC-3, TST-4).
 - `scripts/render_standard.py` builds `mapping.md` from `controls.csv`. `tests/test_standard.py` (162 checks) keeps the pages, the CSV, the cited files and tests, and the framework IDs in line. Checked by breaking it on purpose: a made-up ID, a status mismatch, a blank cell and a misspelled test name each fail it.
-- DECISIONS D23. CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
+- DECISIONS D24. CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 ### 2026-12-06: Promptfoo regression stage (plan 1A3)
-- `redteam/promptfoo/`: Promptfoo 0.127.0 (pinned, lockfile) runs the 13 attack cases plus RT-01 (fixed) and RT-02 (open, accepted) over HTTP and MCP: 30 tests, all pass locally in about 30 seconds. Python provider on a fresh local lab, Python assertions, no model or key (D23).
+- `redteam/promptfoo/`: Promptfoo 0.127.0 (pinned, lockfile) runs the 13 attack cases plus RT-01 (fixed) and RT-02 (open, accepted) over HTTP and MCP: 30 tests, all pass locally in about 30 seconds. Python provider on a fresh local lab, Python assertions, no model or key (D25).
 - Mutation check: letting anyone call `publish` and passing titles in the handoff failed 18 of 30; the 12 that still passed are calls refused before the allowlist is asked.
 - `tests/test_promptfoo_config.py` (10 tests) keeps the config in step with `attacks/cases/` and runs the provider and assertions under pytest.
 - Dependabot watches the npm lockfile. `npm audit` advisories in Promptfoo's transitive packages are listed in SECURITY.md.
@@ -157,17 +157,17 @@
 - `detections/rules/`: 8 Sigma rules (7 single-event, 1 correlation) for the red team's attacks, from the tool server's audit log.
 - `detections/samples/`: 20 audit logs from real lab runs (benign traffic, the demo, the 13 attack cases, a burst, a forged token, F1, F2, RT-02). `python -m detections.samples` makes them again.
 - `tests/test_detections.py`: every rule fires on exactly its expected samples and none fires on benign traffic; the samples are rebuilt on a fresh lab and compared. Mutation checks: a too-broad regex failed 16 tests, a raised burst threshold failed 2.
-- `scripts/convert_sigma.sh`: `sigma check` plus conversion to Splunk, Elastic (ES|QL, Lucene) and Sentinel (KQL), output in `detections/converted/`. sigma-cli ran from scratch venvs, not as a lab dependency (D23).
+- `scripts/convert_sigma.sh`: `sigma check` plus conversion to Splunk, Elastic (ES|QL, Lucene) and Sentinel (KQL), output in `detections/converted/`. sigma-cli ran from scratch venvs, not as a lab dependency (D27).
 - Not run in a live SIEM yet. CI is blocked by the GitHub billing issue; checks ran locally.
 ### 2026-12-06: Lab on Kubernetes (plan 2C1, 2C2; Phase 2 start)
-- `deploy/kubernetes/`: namespace with Pod Security "restricted", a ValidatingAdmissionPolicy, one ServiceAccount per workload with no API token and no RBAC, default-deny NetworkPolicies, issuer and tool server Deployments, and the demo as a Job. No Secrets (D23).
+- `deploy/kubernetes/`: namespace with Pod Security "restricted", a ValidatingAdmissionPolicy, one ServiceAccount per workload with no API token and no RBAC, default-deny NetworkPolicies, issuer and tool server Deployments, and the demo as a Job. No Secrets (D28).
 - `scripts/k8s_smoke.sh` runs the demo in the cluster and tries to break each guardrail. On kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5: 22 of 22 checks pass. Removing the default-deny and tool server ingress policies made it fail 3 checks.
 - kindnet was tried first and did not enforce NetworkPolicy in the sandbox (kernel without nfqueue); the smoke test caught it. The kind config now turns kindnet off for Cilium.
 - `tests/test_k8s_manifests.py`: 17 static checks, plain text like the hygiene tests. Breaking three manifests on purpose failed 3 of them. Full suite: 308 pass.
 - CI is blocked by the GitHub billing issue; checks were run locally.
 
 ### 2026-12-06: Helm approved for Cilium
-- Andrew approved Helm (v4.3.2) for installing Cilium in the kind cluster. Recorded in D23.
+- Andrew approved Helm (v4.3.2) for installing Cilium in the kind cluster. Recorded in D28.
 
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
@@ -179,7 +179,7 @@
 - The publish outbox lives in memory and goes away when the tool server stops.
 - Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
-- On Kubernetes both agents share one pod and ServiceAccount, NetworkPolicy tells pods apart by label, and the audit log lives on an emptyDir (D23).
+- On Kubernetes both agents share one pod and ServiceAccount, NetworkPolicy tells pods apart by label, and the audit log lives on an emptyDir (D28).
 
 ### 2026-12-05: v0.1 gate review
 - `RELEASE_NOTES.md` lists what v0.1 holds and checks each Phase 0 measure with evidence. All met except two that are Andrew's: making the repo public, and the explain-it test.
@@ -187,10 +187,15 @@
 - CI green on 46f97c8 (test, secret-scan, dependency-scan, sast). 281 tests pass locally.
 - CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
-### 2026-12-06: shared AppSec pipeline (D23)
+### 2026-12-06: shared AppSec pipeline (D26)
 - CI's three scan jobs replaced by one call to appsec-pipeline at 48f21b9. Old gates, their 35 tests and the SAST lockfiles removed; `test_repo_hygiene.py` now checks the pinned call and its inputs.
 - Dry run of the pipeline on this branch with the real pinned tools (local stand-in for the runner): gitleaks no leaks, OSV no findings in `requirements-lock.txt`, Semgrep 0 findings. Not yet run on GitHub: Actions is blocked by an account billing message.
 
 ## Next (proposed, not yet approved)
 - v0.1 tagged on main (f348f5c, the PR #20 merge; same code as 4f98844) on Dec 6 with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.
 - Phase 1 (v0.2): red team report and upstream contributions.
+
+### 2026-12-06: main green again after the Dec 6 merges
+- Three tests failed on main once PRs 24, 28 and 29 were all in. The F1 audit-log cap (PR 24) cut the long tool name that the Sigma rule `lab_tool_name_oversized` (PR 28) looked for, so the rule could no longer fire. It now matches the "...(+N chars)" marker the cap writes. The F1 sample was regenerated by `python -m detections.samples` and the four queries by `scripts/convert_sigma.sh` with the sigma-cli versions in `detections/README.md`, from scratch venvs. Checked by putting the old regex back: two detection tests fail.
+- `docs/standard/06-build-and-supply-chain.md` cited `scripts/osv_gate.py` and its tests, which moved to appsec-pipeline (PR 29). It now cites the hygiene tests that pin that workflow.
+- Six decisions were all numbered D23. They are now D23 (doc id pattern) to D28 (Kubernetes), in file order, with every reference updated. A stale copy of the old D22 text under D23 was removed.
