@@ -172,6 +172,10 @@
 - CI green on 46f97c8 (test, secret-scan, dependency-scan, sast). 281 tests pass locally.
 - CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
+### 2026-12-06: shared AppSec pipeline (D23)
+- CI's three scan jobs replaced by one call to appsec-pipeline at 48f21b9. Old gates, their 35 tests and the SAST lockfiles removed; `test_repo_hygiene.py` now checks the pinned call and its inputs.
+- Dry run of the pipeline on this branch with the real pinned tools (local stand-in for the runner): gitleaks no leaks, OSV no findings in `requirements-lock.txt`, Semgrep 0 findings. Not yet run on GitHub: Actions is blocked by an account billing message.
+
 ## Next (proposed, not yet approved)
 - v0.1 tagged on main (f348f5c, the PR #20 merge; same code as 4f98844) on Dec 6 with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.
 - Phase 1 (v0.2): red team report and upstream contributions.

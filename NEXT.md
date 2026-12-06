@@ -41,9 +41,8 @@ Collected during Session 2.
 - **Run gitleaks locally across all branches and PR refs.** CI scans only the pushed ref's history.
 
 ## From the secure template session (Dec 5)
-- **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `secret-scan`, `dependency-scan`, no force push, no deletion.
-- **Pin the gitleaks and OSV-Scanner versions through Dependabot or a scheduled check.** Dependabot doesn't see binaries fetched with curl.
-- **Pin Semgrep's rule packs** (download them into the repo or a pinned image), so rule updates can't change CI results unannounced (D20).
+- **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `appsec / secret-scan`, `appsec / dependency-scan`, `appsec / sast`, no force push, no deletion.
+- **Pin the scanner versions and Semgrep's rule packs**: moved to appsec-pipeline's NEXT.md (D23).
 - **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
 
 ## From issue #10 (injection cases)
