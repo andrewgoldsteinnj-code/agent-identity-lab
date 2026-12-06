@@ -218,3 +218,16 @@
 - Tests written first and committed red (3e9a0ac), then green: 40 new tests in `tests/test_entra_agent_id.py` and `tests/test_entra_toolserver.py`, including the shared-blueprint risk and T1 refused at the tool server.
 - 587 tests pass locally.
 
+### 2026-12-06: Identity Lab v2, session 3: agent inventory and HTTP demo (D31)
+- `inventory/agents.yaml` and `entra/inventory.py`; the sim tenant and the tool server profile are built from it.
+- `python -m entra.demo`: issuer, sim and tool server on free ports, the two-step for each agent, tool calls, and two attacks. All seven steps end as expected.
+- `issuer/server.py --audience`.
+- Tests written first and committed red (8e75392), then green: 23 new tests in `tests/test_entra_inventory.py` and `tests/test_entra_demo.py`, including inventory against Cedar, a retired agent refused at the sim and at the tool server, and the demo end to end.
+
+### 2026-12-06: Identity Lab v2, session 4: poisoned agent cards (D32)
+- A2A spec signing rules checked against the spec source on GitHub (1.0.0, commit 33e0c1a).
+- `agentcards/card.py` (canonical form, ES256 detached JWS sign and verify), `agentcards/client.py` (fetch from the well-known path, approve, pin check), `agentcards/server.py` (sample partner serving its card).
+- `attacks/agent_cards/`: the approved card and three poisoned versions, with a README table of expected results.
+- Tests written first and committed red (cd33ba0), then green: 23 new tests in `tests/test_agent_cards.py`, including the spec's canonical example, any edit breaking the signature, `alg` pinning, the four cases, an unknown signer whose `jku` server sees zero requests, and malformed card documents.
+- 631 tests pass locally.
+

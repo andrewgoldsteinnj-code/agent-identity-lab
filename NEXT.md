@@ -109,8 +109,19 @@ Collected during Session 2.
 - **Compare with a real Entra token** once Andrew approves a lab-only tenant (plan session 6), then drop the "simulated" label where it holds.
 
 ## From Identity Lab v2, session 2 (D30)
-- **End-to-end Entra demo over HTTP**: the lab issuer server has no `--audience` flag, so it can't mint upstream tokens for `api://AzureADTokenExchange` from the command line yet. Add the flag, then an agents client that runs the two-step and calls the tool server in `--entra-lab-tenant` mode, plus a replay page scenario.
-- **Agent inventory (plan session 3)**: move the Entra-id-to-name table in `entra/lab_tenant.py` into `inventory/agents.yaml`, with a test that the inventory, the sim directory and the Cedar policy agree, and a retire-an-agent test.
 - **THREAT_MODEL.md and the standard**: add the shared-blueprint risk and the agent identity checks (AID controls) once the HTTP demo exists.
 - **Audit the blueprint**: log `xms_par_app_azp` on tool server audit lines, as Microsoft advises for resource servers.
+
+## From Identity Lab v2, session 3 (D31)
+- **Replay page scenario** for the Entra demo, built from its audit log like the others (D17).
+- **Run the LangGraph agents over Entra tokens** instead of the demo's direct calls: a token source in `agents/client.py` that does the two-step.
+- **Mark GOV-1 and GOV-4 in `docs/standard/controls.csv`** with the inventory and the retirement test as evidence, then re-render the mapping.
+- **Reload the inventory without a restart**, together with the Cedar reload already listed (GOV-4).
+
+## From Identity Lab v2, session 4 (D32)
+- **Audit lines for card checks** (tool `agent_card:<partner>`), then a Sigma rule on `changed_since_approval` and `unknown_signing_key`, and a replay page scenario.
+- **An A2A message exchange with the partner**, so the researcher actually hands work over after the card check; then the injected-description case runs end to end in `entra.demo`.
+- **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
+- **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
+- **Floats and nulls in the canonical form** if a real partner card needs them (full RFC 8785 number formatting).
 

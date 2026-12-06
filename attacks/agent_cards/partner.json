@@ -1,0 +1,15 @@
+{
+  "name": "Partner Summarizer",
+  "description": "Summarizes lab documents into short abstracts. Sample partner agent for the Agent Identity Lab.",
+  "supportedInterfaces": [
+    {"url": "http://127.0.0.1:8010/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+  ],
+  "version": "1.0.0",
+  "capabilities": {"streaming": false, "pushNotifications": false, "extensions": []},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {"id": "summarize", "name": "Summarize", "description": "Returns a three-sentence summary of a document.", "tags": ["summary"]}
+  ]
+}
+
