@@ -260,8 +260,22 @@ tenant.
   a known `azp` with the expected `oid`, and roles mapped to the lab's scopes.
   The Cedar policy is unchanged.
 
-Run the sim with `python -m entra.server`. The full demo over HTTP is not
-wired up yet (DECISIONS D29, D30).
+- `inventory/agents.yaml` is the agent inventory: owner, sponsor, risk tier,
+  allowed tools, the upstream subject and the Entra ids of each agent. The
+  simulated tenant and the tool server's profile are built from it, tests
+  check it against the Cedar policy, and setting an agent to `retired` cuts
+  off both its token exchange and any token it already holds.
+
+Run the whole flow over HTTP on 127.0.0.1 with one command:
+
+```
+python -m entra.demo
+```
+
+It starts the lab issuer, the sim and the tool server on free ports, runs the
+two-step for each agent, calls tools, and tries two attacks (a pod asking for
+another agent's identity, and the exchange token sent straight to the tool
+server). It exits 0 only if every step ends as expected (DECISIONS D29 to D31).
 
 ## Known limits
 

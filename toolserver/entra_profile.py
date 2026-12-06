@@ -38,7 +38,7 @@ class EntraProfile:
             raise ValueError("each agent name must map from exactly one agent identity")
         self.tenant_id = tenant_id
         self._agents = dict(agents)
-        self._role_scopes = dict(role_scopes)
+        self.role_scopes = dict(role_scopes)
 
     def identity(self, claims: Mapping) -> tuple[str, list[str]]:
         if claims.get("tid") != self.tenant_id:
@@ -57,4 +57,4 @@ class EntraProfile:
         roles = claims.get("roles", [])
         if not isinstance(roles, list) or not all(isinstance(r, str) for r in roles):
             raise ProfileError("invalid_token")
-        return name, [self._role_scopes[r] for r in roles if r in self._role_scopes]
+        return name, [self.role_scopes[r] for r in roles if r in self.role_scopes]
