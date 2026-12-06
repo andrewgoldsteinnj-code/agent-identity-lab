@@ -13,7 +13,7 @@ A small public reference showing per-agent identity, short-lived JWTs and deny-b
   - Checks signature, issuer, audience and expiry.
   - Maps each agent identity to an allowlist of tools.
   - Denies anything else by default.
-- [ ] **Audit log**: every allowed and denied call records agent, tool, decision, reason and time.
+- [x] **Audit log**: every allowed and denied call records agent, tool, decision, reason and time. (MCP messages that aren't tool calls are not logged; see THREAT_MODEL.md.)
 - [ ] **agents/**: two LangGraph agents.
   - "researcher": read tools only.
   - "writer": a publish tool.

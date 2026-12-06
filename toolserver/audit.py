@@ -13,12 +13,22 @@ from typing import TextIO
 
 DECISIONS = ("allow", "deny")
 
+# Scan finding F1: a caller-chosen value is cut to this many characters, so one
+# unauthenticated request can't add tens of KB to the fail-closed log.
+MAX_LOGGED_TEXT = 128
+
+
+def clip(text: str) -> str:
+    if len(text) <= MAX_LOGGED_TEXT:
+        return text
+    return f"{text[:MAX_LOGGED_TEXT]}...(+{len(text) - MAX_LOGGED_TEXT} chars)"
+
 
 def _text(value) -> str | None:
-    """Caller-supplied values are logged as strings (repr if not one), or null."""
-    if value is None or isinstance(value, str):
-        return value
-    return repr(value)
+    """Caller-supplied values are logged as strings (repr if not one), capped, or null."""
+    if value is None:
+        return None
+    return clip(value if isinstance(value, str) else repr(value))
 
 
 class AuditLog:

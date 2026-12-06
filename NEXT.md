@@ -32,9 +32,6 @@ Collected during Session 2.
 - **Record tool errors in the audit log**, not just the authorization decision.
 
 ## From Session 5 (docs, security scan, final review)
-- **Cap or replace the logged tool name** (scan F1). Log only names in `policy.TOOLS` and a placeholder for anything else, so an unauthenticated caller can't add ~49 KB per request to the fail-closed audit log. Consider rate-limiting unauthenticated denies and rotating the file.
-- **Escape the tool name in console output** (scan F2). `print_decision` in `toolserver/server.py` prints it raw, so a newline forges a console line. Print `repr(tool)` or the JSON-escaped value.
-- **Catch every exception around `json.loads` in `/call`** (scan F3). Deep nesting (`RecursionError`) and integers over 4300 digits (`ValueError`) drop the request with no audit line. Route them to `invalid_request`, with a catch-all in `do_POST`. Also: `_invalid` swallows an audit-write failure, so a malformed request can be denied with no line. Then tick the Audit log box in SPEC.md.
 - **Fix two overstated code comments**: `toolserver/__init__.py:1` says "MCP tool server" (it is plain HTTP, D9), and `docker-compose.yml:2` says "nothing is reachable from the host" (on Linux the host can reach container bridge IPs). Also soften `docs/short-lived-tokens.md` ("the audit log can say who did what") and `toolserver/server.py:7` ("Every POST /call writes exactly one audit line", see F3).
 - **Check `jti`** so a token can't be replayed inside its 5 minutes.
 - **Show injection that travels between agents**: the writer's draft is built from what the researcher read (`agents/demo.py:78-82`), and the writer may publish. A demo and a mitigation (e.g. treating handed-over text as data, or a human check before publish) would round out THREAT_MODEL.md.
@@ -68,7 +65,7 @@ Collected during Session 2.
 
 ## From the red team plan (plan 1A1)
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
-- **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
+- **RT-01's last residual**: a doc id of up to 64 safe characters, chosen by whoever deploys the corpus, still reaches the post. A human approval step before publish would close it (D23).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
 
 ## From the Sigma rules (plan 3B1)
