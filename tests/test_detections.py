@@ -27,6 +27,7 @@ FORGED = "lab_forged_or_foreign_token"
 INVALID = "lab_invalid_request"
 DENIED = "lab_tool_call_denied"
 BURST = "lab_agent_deny_burst"
+CARD = "lab_agent_card_rejected"
 
 # Which rules each sample must raise. Every other rule must stay at zero.
 EXPECTED = {
@@ -50,6 +51,14 @@ EXPECTED = {
     "forged-token": {DENIED, FORGED},
     "f1-oversized-tool-name": {DENIED, OVERSIZED},
     "f2-newline-tool-name": {DENIED, HIDDEN},
+    # Agent card checks (session 4b). The client logs one line per check.
+    "card-approved": set(),
+    "card-swapped-endpoint": {DENIED, CARD},
+    "card-unsigned": {DENIED, CARD},
+    "card-rug-pull": {DENIED, CARD},
+    "card-unknown-signer": {DENIED, CARD},
+    "card-unavailable": {DENIED},  # an outage, not an attack
+    "card-burst": {DENIED, CARD, BURST},
 }
 
 
