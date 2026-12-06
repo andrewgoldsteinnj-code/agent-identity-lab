@@ -44,6 +44,7 @@ def make_server(
     port: int = 0,
     clock: Callable[[], float] = time.time,
     on_decision: DecisionHook | None = None,
+    profile=None,
 ) -> ThreadingHTTPServer:
     def report(agent, tool, decision, reason):
         if on_decision is not None:
@@ -131,13 +132,13 @@ def make_server(
             try:
                 claims = authorize_call(self.headers.get("Authorization"), tool, jwks=jwks,
                                         issuer=issuer, audience=audience, audit=audit,
-                                        clock=clock)
+                                        clock=clock, profile=profile)
             except CallDenied as denied:
                 report(denied.agent, tool, "deny", denied.reason)
                 self._send(403, {"decision": "deny", "reason": denied.reason})
                 return
 
-            report(claims["sub"], tool, "allow", "allowed")
+            report(claims["lab_agent"], tool, "allow", "allowed")
             try:
                 result = tools.run(tool, args)
             except ToolError as exc:
@@ -189,18 +190,25 @@ def main() -> None:
     parser.add_argument("--jwks-url", default=None, help="default: <issuer-url>/.well-known/jwks.json")
     parser.add_argument("--audience", default=DEFAULT_AUDIENCE)
     parser.add_argument("--audit-log", default="audit.jsonl")
+    parser.add_argument("--entra-lab-tenant", action="store_true",
+                        help="accept simulated Entra Agent ID tokens for the lab tenant "
+                             "(set --issuer-url, --jwks-url and --audience to the sim's)")
     parser.add_argument("--mcp-port", type=int, default=8003, help="MCP endpoint port; -1 disables it")
     parser.add_argument("--mcp-allowed-host", action="append", default=[],
                         help="extra Host header the MCP endpoint accepts (DNS rebinding check)")
     args = parser.parse_args()
 
     issuer_url = args.issuer_url.rstrip("/")
+    profile = None
+    if args.entra_lab_tenant:
+        from entra.lab_tenant import lab_token_profile
+        profile = lab_token_profile()
     jwks = fetch_jwks(args.jwks_url or issuer_url + "/.well-known/jwks.json")
     with AuditLog.open(args.audit_log) as audit:
         tools = Tools(DEFAULT_CORPUS)
         server = make_server(tools=tools, jwks=jwks, issuer=issuer_url,
                              audience=args.audience, audit=audit, host=args.host,
-                             port=args.port, on_decision=print_decision)
+                             port=args.port, on_decision=print_decision, profile=profile)
         print(f"Tool server on http://{args.host}:{args.port}, audit log {args.audit_log}",
               flush=True)
         mcp = None
@@ -209,7 +217,7 @@ def main() -> None:
             mcp = McpServerThread(make_mcp_app(
                 tools=tools, jwks=jwks, issuer=issuer_url, audience=args.audience,
                 audit=audit, allowed_hosts=(*LOCAL_HOSTS, *args.mcp_allowed_host),
-                on_decision=print_decision), host=args.host, port=args.mcp_port).start()
+                on_decision=print_decision, profile=profile), host=args.host, port=args.mcp_port).start()
             print(f"MCP tool server on {mcp.url}", flush=True)
         try:
             server.serve_forever()
