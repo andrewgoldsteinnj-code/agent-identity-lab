@@ -1,0 +1,11 @@
+name: Agent Identity Lab audit log in Elasticsearch
+priority: 100
+transformations:
+  - id: lab_audit_dataset
+    type: add_condition
+    conditions:
+      event.dataset: agent_identity_lab.audit
+    rule_conditions:
+      - type: logsource
+        product: agent_identity_lab
+        service: toolserver_audit

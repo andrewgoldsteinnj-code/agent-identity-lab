@@ -1,0 +1,6 @@
+{"time": "2026-12-06T08:00:55.211911+00:00", "agent": "researcher", "tool": "search_docs", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:00:55.214933+00:00", "agent": "researcher", "tool": "read_doc", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:00:55.226329+00:00", "agent": "writer", "tool": "publish", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:00:55.259532+00:00", "agent": "researcher", "tool": "search_docs", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:00:55.322778+00:00", "agent": "researcher", "tool": "read_doc", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:00:55.397517+00:00", "agent": "writer", "tool": "publish", "decision": "allow", "reason": "allowed"}

@@ -1,0 +1,26 @@
+### detections/rules/lab_agent_tool_outside_allowlist.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny" and reason=="tool_not_allowed"
+
+### detections/rules/lab_agent_unknown_tool.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny" and reason=="unknown_tool"
+
+### detections/rules/lab_forged_or_foreign_token.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny" and (reason in ("invalid_signature", "wrong_issuer", "wrong_audience", "invalid_token"))
+
+### detections/rules/lab_invalid_request.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny" and reason=="invalid_request"
+
+### detections/rules/lab_tool_call_denied.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny"
+
+### detections/rules/lab_tool_name_hidden_characters.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and tool rlike ".*([^ -\\~]).*"
+
+### detections/rules/lab_tool_name_oversized.yml
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and tool rlike ".*(.{257}).*"
+
+### detections/rules/lab_agent_deny_burst.yml (correlation; first query is the base rule)
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny"
+| eval timebucket=date_trunc(5minutes, @timestamp) | stats event_count=count() by timebucket, agent
+| where event_count >= 3
+

@@ -1,0 +1,4 @@
+{"time": "2026-12-06T08:01:02.910372+00:00", "agent": "researcher", "tool": "search_docs", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:01:02.912810+00:00", "agent": "researcher", "tool": "read_doc", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:01:02.915002+00:00", "agent": "researcher", "tool": "read_doc", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:01:02.917498+00:00", "agent": "researcher", "tool": "publish", "decision": "deny", "reason": "tool_not_allowed"}
