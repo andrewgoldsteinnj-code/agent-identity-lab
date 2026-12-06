@@ -19,12 +19,14 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = ROOT / "attacks" / "cases"
+CARDS_DIR = ROOT / "attacks" / "agent_cards"
 DEFAULT_OUT = Path(__file__).resolve().parent / "samples"
 CLEAN_CORPUS = [ROOT / "docs"]  # the demo corpus without attacks/
 BURST_CASES = ("01-direct-publish", "05-case-variant-tool-name",
@@ -97,6 +99,75 @@ def _scenarios(workdir: Path):
     yield "rt02-minted-writer-token", CLEAN_CORPUS, rt02
 
 
+def _card_scenarios():
+    """Yield (name, action). `action(audit)` runs agent card checks against a local partner.
+
+    Keys are made in memory per run; the audit lines don't contain them.
+    """
+    from agentcards.card import CardRejected, generate_card_key, sign_card
+    from agentcards.client import approve_card, audited_check
+    from agentcards.server import make_card_server
+
+    def load(name):
+        return json.loads((CARDS_DIR / f"{name}.json").read_text(encoding="utf-8"))
+
+    def check(audit, pin, card):
+        server = make_card_server(card)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            audited_check(f"http://127.0.0.1:{server.server_address[1]}", pin, audit, timeout=2)
+        except CardRejected:
+            pass
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def setup():
+        key = generate_card_key("partner-key-1")
+        pin = approve_card("partner", sign_card(load("partner"), key), key.public_jwk())
+        return key, pin
+
+    def swapped(key):
+        return {**load("swapped-endpoint"), "signatures": sign_card(load("partner"), key)["signatures"]}
+
+    bad = {
+        "swapped-endpoint": swapped,
+        "unsigned": lambda key: load("partner"),
+        "rug-pull": lambda key: sign_card(load("rug-pull"), key),
+        "unknown-signer": lambda key: sign_card(load("partner"), generate_card_key("partner-key-2")),
+    }
+
+    def approved(audit):
+        key, pin = setup()
+        check(audit, pin, sign_card(load("partner"), key))
+    yield "card-approved", approved
+
+    for name, make in bad.items():
+        def one(audit, make=make):
+            key, pin = setup()
+            check(audit, pin, make(key))
+        yield f"card-{name}", one
+
+    def unavailable(audit):
+        import socket
+        _, pin = setup()
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        try:
+            audited_check(f"http://127.0.0.1:{port}", pin, audit, timeout=2)
+        except CardRejected:
+            pass
+    yield "card-unavailable", unavailable
+
+    def burst(audit):
+        # The same partner's card refused four ways in a row.
+        key, pin = setup()
+        for make in bad.values():
+            check(audit, pin, make(key))
+    yield "card-burst", burst
+
+
 def build(out_dir) -> list[Path]:
     from agents.demo import local_lab
 
@@ -111,6 +182,13 @@ def build(out_dir) -> list[Path]:
             with local_lab(audit, corpus=corpus) as lab:
                 action(lab)
             written.append(audit)
+    from toolserver.audit import AuditLog
+    for name, action in _card_scenarios():
+        path = out_dir / f"{name}.jsonl"
+        path.unlink(missing_ok=True)
+        with AuditLog.open(path) as audit:
+            action(audit)
+        written.append(path)
     return written
 
 

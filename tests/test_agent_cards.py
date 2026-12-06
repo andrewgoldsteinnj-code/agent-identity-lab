@@ -18,7 +18,7 @@ from agentcards.card import (
     sign_card,
     verify_card,
 )
-from agentcards.client import CardPin, approve_card, check_card, fetch_card
+from agentcards.client import CARD_TOOL, CardPin, approve_card, audited_check, check_card, fetch_card
 from agentcards.server import make_card_server
 from agents.model import find_instructions
 from toolserver.audit import AuditLog
@@ -234,3 +234,89 @@ def test_bad_card_documents_are_refused(body):
 def test_pin_is_plain_data():
     pin = CardPin(partner="p", sha256="0" * 64, kid="k", public_jwk={"kty": "EC"})
     assert copy.deepcopy(pin) == pin
+
+
+# --- audit lines (session 4b) -----------------------------------------------
+
+def audit_lines(sink):
+    return [json.loads(line) for line in sink.getvalue().splitlines()]
+
+
+def only_line(sink):
+    lines = audit_lines(sink)
+    assert len(lines) == 1, lines
+    return (lines[0]["agent"], lines[0]["tool"], lines[0]["decision"], lines[0]["reason"])
+
+
+def test_audited_check_logs_an_allow(approved, partner_key):
+    server, url = served(sign_card(load("partner"), partner_key))
+    sink = io.StringIO()
+    try:
+        card = audited_check(url, approved, AuditLog(sink))
+    finally:
+        server.shutdown()
+    assert card["name"] == "Partner Summarizer"
+    assert CARD_TOOL == "agent_card"
+    assert only_line(sink) == ("partner", "agent_card", "allow", "allowed")
+
+
+def _swapped(key):
+    return {**load("swapped-endpoint"), "signatures": sign_card(load("partner"), key)["signatures"]}
+
+
+@pytest.mark.parametrize("make, reason", [
+    (_swapped, "bad_signature"),
+    (lambda key: load("partner"), "unsigned_card"),
+    (lambda key: sign_card(load("rug-pull"), key), "changed_since_approval"),
+    (lambda key: sign_card(load("partner"), generate_card_key("partner-key-2")), "unknown_signing_key"),
+])
+def test_audited_check_logs_each_refusal(approved, partner_key, make, reason):
+    server, url = served(make(partner_key))
+    sink = io.StringIO()
+    try:
+        with pytest.raises(CardRejected) as err:
+            audited_check(url, approved, AuditLog(sink))
+    finally:
+        server.shutdown()
+    assert err.value.reason == reason
+    assert only_line(sink) == ("partner", "agent_card", "deny", reason)
+
+
+def test_unreachable_partner_is_logged_as_unavailable(approved):
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    sink = io.StringIO()
+    with pytest.raises(CardRejected) as err:
+        audited_check(f"http://127.0.0.1:{port}", approved, AuditLog(sink), timeout=2)
+    assert err.value.reason == "card_unavailable"
+    assert only_line(sink) == ("partner", "agent_card", "deny", "card_unavailable")
+
+
+class _BrokenSink:
+    def write(self, text):
+        raise OSError("disk full")
+
+    def flush(self):
+        pass
+
+
+def test_audited_check_fails_closed_when_the_log_breaks(approved, partner_key):
+    # A good card is still refused if its check can't be logged (same rule as D8).
+    server, url = served(sign_card(load("partner"), partner_key))
+    try:
+        with pytest.raises(CardRejected) as err:
+            audited_check(url, approved, AuditLog(_BrokenSink()))
+    finally:
+        server.shutdown()
+    assert err.value.reason == "audit_unavailable"
+
+
+def test_every_card_reason_has_replay_text():
+    from agentcards.card import CARD_REASONS
+    from replay.build import REASON_TEXT
+    assert set(CARD_REASONS) <= set(REASON_TEXT)
+    src = "".join((CASES.parent.parent / f).read_text() for f in ("agentcards/card.py", "agentcards/client.py"))
+    import re
+    assert set(re.findall(r'CardRejected\("([a-z_]+)"', src)) <= set(CARD_REASONS)
