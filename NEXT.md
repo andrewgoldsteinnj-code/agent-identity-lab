@@ -69,6 +69,16 @@ Collected during Session 2.
 - **RT-01's last residual**: a doc id of up to 64 safe characters, chosen by whoever deploys the corpus, still reaches the post. A human approval step before publish would close it (D23).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
 
+## From the security standard (issue #25)
+- **Add `toolserver/policies/` to CODEOWNERS** (TAC-5). Today a policy change needs no owner review on paper.
+- **Log the token `jti` on every audit line** (AUD-5). Already listed above; the standard makes it a named gap.
+- **Reload the Cedar policy without a restart**, so cutting off one agent doesn't stop the others (GOV-4).
+- **Written retirement and cut-off steps for a lab agent** (GOV-4, GOV-6), and a test that runs them.
+- **Point one AI Incident Tabletop scenario at this lab's audit log** (GOV-5).
+- **Intake records for `researcher` and `writer`** in the walkthrough's format, with a risk tier (GOV-1, GOV-2).
+- **Map to NIST AI 600-1** (the Generative AI profile) and to 800-53 control parts, if a federal role asks for it.
+- **Re-map the attack cases to LLM 2026 IDs** using the crosswalk in `docs/standard/sources.md`, and use the full Agentic titles in the red team plan.
+- **Export the mapping as a spreadsheet** if a reader wants one. The CSV opens in Excel already.
 ## From the Sigma rules (plan 3B1)
 - **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
 - **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.

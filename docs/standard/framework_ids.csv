@@ -1,0 +1,108 @@
+framework,id,title
+OWASP LLM 2026,LLM01:2026,Prompt Injection
+OWASP LLM 2026,LLM02:2026,Sensitive Information Disclosure
+OWASP LLM 2026,LLM03:2026,Excessive Agency
+OWASP LLM 2026,LLM04:2026,Supply Chain
+OWASP LLM 2026,LLM05:2026,Data and Model Poisoning
+OWASP LLM 2026,LLM06:2026,Unbounded Consumption
+OWASP LLM 2026,LLM07:2026,Misinformation
+OWASP LLM 2026,LLM08:2026,Hidden Context Exposure
+OWASP LLM 2026,LLM09:2026,Vector and Embedding Weaknesses
+OWASP LLM 2026,LLM10:2026,Improper Output Handling
+OWASP Agentic 2026,ASI01,Agent Goal Hijack
+OWASP Agentic 2026,ASI02,Tool Misuse and Exploitation
+OWASP Agentic 2026,ASI03,Identity and Privilege Abuse
+OWASP Agentic 2026,ASI04,Agentic Supply Chain Vulnerabilities
+OWASP Agentic 2026,ASI05,Unexpected Code Execution
+OWASP Agentic 2026,ASI06,Memory & Context Poisoning
+OWASP Agentic 2026,ASI07,Insecure Inter-Agent Communication
+OWASP Agentic 2026,ASI08,Cascading Failures
+OWASP Agentic 2026,ASI09,Human-Agent Trust Exploitation
+OWASP Agentic 2026,ASI10,Rogue Agents
+MITRE ATLAS,AML.M0004,Limit AI Service Query Volume and Rate
+MITRE ATLAS,AML.M0016,Vulnerability Scanning
+MITRE ATLAS,AML.M0023,Maintain an AI Bill of Materials
+MITRE ATLAS,AML.M0024,AI Telemetry Logging and Monitoring
+MITRE ATLAS,AML.M0026,Manage AI Agent Service Access
+MITRE ATLAS,AML.M0028,Enforce Access Controls for AI Agent Tools
+MITRE ATLAS,AML.M0029,Human In-the-Loop for AI Agent Actions
+MITRE ATLAS,AML.M0030,Restrict AI Agent Tool Invocation on Untrusted Data
+MITRE ATLAS,AML.M0031,Memory Hardening
+MITRE ATLAS,AML.M0032,Segmentation of AI Agent Components
+MITRE ATLAS,AML.M0033,Input and Output Validation for AI Agent Components
+MITRE ATLAS,AML.M0035,AI Red Team
+MITRE ATLAS,AML.M0037,AI Agent Authority Expansion Controls
+MITRE ATLAS,AML.M0043,AI Agent External Resource Lifecycle Management
+MITRE ATLAS,AML.T0010.001,Supply Chain Compromise: Software
+MITRE ATLAS,AML.T0012,Valid Accounts
+MITRE ATLAS,AML.T0034.002,Agentic Resource Consumption
+MITRE ATLAS,AML.T0051.001,LLM Prompt Injection: Indirect
+MITRE ATLAS,AML.T0053,AI Agent Tool Invocation
+MITRE ATLAS,AML.T0055,Unsecured Credentials
+MITRE ATLAS,AML.T0080.000,AI Agent Context Poisoning: Memory
+MITRE ATLAS,AML.T0083,Credentials from AI Agent Configuration
+MITRE ATLAS,AML.T0084.001,Discover AI Agent Configuration: Tool Definitions
+MITRE ATLAS,AML.T0091.000,Use Alternate Authentication Material: Application Access Token
+MITRE ATLAS,AML.T0118,Autonomous AI Agent Communication
+NIST AI RMF,GOVERN 1.4,"The risk management process and its outcomes are established through transparent policies, procedures, and other controls based on organizational risk priorities."
+NIST AI RMF,GOVERN 1.6,Mechanisms are in place to inventory AI systems and are resourced according to organizational risk priorities.
+NIST AI RMF,GOVERN 1.7,Processes and procedures are in place for decommissioning and phasing out AI systems safely and in a manner that does not increase risks or decrease the organization’s trustworthiness.
+NIST AI RMF,GOVERN 2.1,"Roles and responsibilities and lines of communication related to mapping, measuring, and managing AI risks are documented and are clear to individuals and teams throughout the organization."
+NIST AI RMF,GOVERN 4.3,"Organizational practices are in place to enable AI testing, identification of incidents, and information sharing."
+NIST AI RMF,GOVERN 6.1,"Policies and procedures are in place that address AI risks associated with third-party entities, including risks of infringement of a third-party's intellectual property or other rights."
+NIST AI RMF,MAP 1.1,"Intended purposes, potentially beneficial uses, context-specific laws, norms and expectations, and prospective settings in which the AI system will be deployed are understood and documented. (Shortened: the source goes on to list considerations.)"
+NIST AI RMF,MAP 1.5,Organizational risk tolerances are determined and documented.
+NIST AI RMF,MAP 3.3,"Targeted application scope is specified and documented based on the system’s capability, established context, and AI system categorization."
+NIST AI RMF,MAP 3.5,"Processes for human oversight are defined, assessed, and documented in accordance with organizational policies from the GOVERN function."
+NIST AI RMF,MAP 4.1,"Approaches for mapping AI technology and legal risks of its components, including the use of third-party data or software, are in place, followed, and documented, as are risks of infringement of a third party's intellectual property or other rights."
+NIST AI RMF,MAP 4.2,"Internal risk controls for components of the AI system, including third-party AI technologies, are identified and documented."
+NIST AI RMF,MAP 5.1,"Likelihood and magnitude of each identified impact (both potentially beneficial and harmful) based on expected use, past uses of AI systems in similar contexts, public incident reports, feedback from those external to the team that developed or deployed the AI system, or other data are identified and documented."
+NIST AI RMF,MEASURE 2.4,The functionality and behavior of the AI system and its components – as identified in the MAP function – are monitored when in production.
+NIST AI RMF,MEASURE 2.7,AI system security and resilience – as identified in the MAP function – are evaluated and documented.
+NIST AI RMF,MEASURE 2.13,Effectiveness of the employed TEVV metrics and processes in the MEASURE function are evaluated and documented.
+NIST AI RMF,MANAGE 1.3,"Responses to the AI risks deemed high priority, as identified by the MAP function, are developed, planned, and documented."
+NIST AI RMF,MANAGE 1.4,Negative residual risks (defined as the sum of all unmitigated risks) to both downstream acquirers of AI systems and end users are documented.
+NIST AI RMF,MANAGE 2.4,"Mechanisms are in place and applied, and responsibilities are assigned and understood, to supersede, disengage, or deactivate AI systems that demonstrate performance or outcomes inconsistent with intended use."
+NIST AI RMF,MANAGE 4.3,"Incidents and errors are communicated to relevant AI actors, including affected communities. Processes for tracking, responding to, and recovering from incidents and errors are followed and documented."
+NIST SP 800-53,AC-2,Account Management
+NIST SP 800-53,AC-2(3),Disable Accounts
+NIST SP 800-53,AC-3,Access Enforcement
+NIST SP 800-53,AC-3(2),Dual Authorization
+NIST SP 800-53,AC-4,Information Flow Enforcement
+NIST SP 800-53,AC-6,Least Privilege
+NIST SP 800-53,AC-24,Access Control Decisions
+NIST SP 800-53,AU-2,Event Logging
+NIST SP 800-53,AU-3,Content of Audit Records
+NIST SP 800-53,AU-5,Response to Audit Logging Process Failures
+NIST SP 800-53,AU-9,Protection of Audit Information
+NIST SP 800-53,AU-12,Audit Record Generation
+NIST SP 800-53,CA-5,Plan of Action and Milestones
+NIST SP 800-53,CA-6,Authorization
+NIST SP 800-53,CA-8,Penetration Testing
+NIST SP 800-53,CM-3,Configuration Change Control
+NIST SP 800-53,CM-7,Least Functionality
+NIST SP 800-53,CM-8,System Component Inventory
+NIST SP 800-53,IA-3,Device Identification and Authentication
+NIST SP 800-53,IA-4,Identifier Management
+NIST SP 800-53,IA-5,Authenticator Management
+NIST SP 800-53,IA-9,Service Identification and Authentication
+NIST SP 800-53,IR-4,Incident Handling
+NIST SP 800-53,IR-8,Incident Response Plan
+NIST SP 800-53,PL-2,System Security and Privacy Plans
+NIST SP 800-53,PM-5,System Inventory
+NIST SP 800-53,RA-3,Risk Assessment
+NIST SP 800-53,RA-5,Vulnerability Monitoring and Scanning
+NIST SP 800-53,SA-11,Developer Testing and Evaluation
+NIST SP 800-53,SA-15,"Development Process, Standards, and Tools"
+NIST SP 800-53,SC-5,Denial-of-service Protection
+NIST SP 800-53,SC-7,Boundary Protection
+NIST SP 800-53,SC-8,Transmission Confidentiality and Integrity
+NIST SP 800-53,SC-12,Cryptographic Key Establishment and Management
+NIST SP 800-53,SC-13,Cryptographic Protection
+NIST SP 800-53,SC-23,Session Authenticity
+NIST SP 800-53,SC-39,Process Isolation
+NIST SP 800-53,SI-7,"Software, Firmware, and Information Integrity"
+NIST SP 800-53,SI-10,Information Input Validation
+NIST SP 800-53,SI-15,Information Output Filtering
+NIST SP 800-53,SR-3,Supply Chain Controls and Processes
+NIST SP 800-53,SR-4,Provenance

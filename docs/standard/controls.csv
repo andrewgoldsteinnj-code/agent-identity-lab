@@ -1,0 +1,40 @@
+id,family,title,lab_status,owasp_llm_2026,owasp_agentic_2026,mitre_atlas,nist_ai_rmf,nist_800_53,fit_note
+AID-1,Agent identity,Each agent has its own identity,Met,LLM03:2026,ASI03,AML.M0026,GOVERN 1.6; MAP 4.2,IA-4; IA-9,
+AID-2,Agent identity,Agent credentials are short-lived and bound to one audience,Met,LLM03:2026,ASI03,AML.T0091.000; AML.M0026,MEASURE 2.7,IA-5; SC-23,
+AID-3,Agent identity,The verifier pins its algorithm and checks every claim,Met,LLM03:2026,ASI03,AML.T0091.000,MEASURE 2.7,IA-5; SC-12; SC-13,
+AID-4,Agent identity,The issuer authenticates the workload before it issues a credential,Gap,LLM03:2026,ASI03,AML.T0012; AML.M0026,MEASURE 2.7; MANAGE 1.3,IA-3; IA-9,
+AID-5,Agent identity,No secrets in agent context or tool arguments or the repo,Met,LLM02:2026,ASI03,AML.T0055; AML.T0083,MAP 4.2,IA-5; SC-12,
+TAC-1,Tool access,Tool calls are authorized outside the model and denied by default,Met,LLM03:2026,ASI02,AML.T0053; AML.M0028,MAP 4.2; MEASURE 2.7,AC-3; AC-24,
+TAC-2,Tool access,Each agent gets only the tools its task needs,Met,LLM03:2026,ASI03,AML.M0028; AML.M0037,MAP 3.3,AC-6,
+TAC-3,Tool access,A call needs both the allowlist entry and the token scope,Met,LLM03:2026,ASI03,AML.M0028,MEASURE 2.7,AC-3; AC-6,
+TAC-4,Tool access,Tool names match exactly and unknown names are denied,Met,LLM01:2026,ASI02,AML.T0053; AML.M0033,MEASURE 2.7,SI-10,
+TAC-5,Tool access,Access rules live in one policy file that is validated and tested and owner-reviewed,Partial,LLM03:2026,ASI03,AML.M0028,GOVERN 1.4,CM-3; AC-3,
+TAC-6,Tool access,Agents see only the tools they may call,Met,LLM03:2026,ASI02,AML.T0084.001; AML.M0028,MAP 3.3,CM-7; AC-6,
+TAC-7,Tool access,High-impact actions need a human approval or a provenance check,Gap,LLM03:2026,ASI09,AML.M0029,MAP 3.5,AC-3(2),
+UCH-1,Untrusted content,Content an agent reads is data and the tool gate assumes the model is fooled,Met,LLM01:2026,ASI01,AML.T0051.001; AML.M0030,MEASURE 2.7,SI-10,
+UCH-2,Untrusted content,Agents hand each other checked identifiers and not free text,Partial,LLM01:2026; LLM10:2026,ASI07,AML.T0118; AML.M0033,MAP 4.2,AC-4; SI-10,
+UCH-3,Untrusted content,Agent and attacker text shown to people is escaped,Met,LLM10:2026,none,AML.M0033,MEASURE 2.7,SI-15,The Agentic list has no item for output encoding. The nearest is ASI09 but this control is about a web page and not about a person trusting an agent.
+UCH-4,Untrusted content,Agent memory is scoped and checked before it is reused,Not applicable,LLM09:2026,ASI06,AML.T0080.000; AML.M0031,MAP 4.2,SI-7,Loose fit for LLM09:2026: it covers vector stores and RAG and not all agent memory.
+IFC-1,Interfaces,Every request has a size limit and every caller has a rate limit,Partial,LLM06:2026,ASI08,AML.T0034.002; AML.M0004,MEASURE 2.7,SC-5,Loose fit for ASI08: a flooded tool server is one way a failure spreads to every agent that needs it.
+IFC-2,Interfaces,Services listen only where they must and check the Host header,Met,none,ASI02,AML.M0032,MEASURE 2.7,SC-7,The LLM list has no item for network exposure. The red team plan maps the DNS rebinding test to ASI02 and this follows it.
+IFC-3,Interfaces,Traffic between components is encrypted and authenticated,Gap,none,ASI07,AML.M0032,MEASURE 2.7,SC-8,The LLM list has no item for transport security.
+IFC-4,Interfaces,Tools that run code run in a sandbox,Not applicable,LLM10:2026,ASI05,AML.M0032,MAP 4.2,SC-39,
+AUD-1,Audit,Every tool-call decision writes one structured line,Partial,none,ASI10,AML.M0024,MEASURE 2.4,AU-2; AU-3; AU-12,The LLM list has no logging item. ASI10 is the nearest Agentic item because the log is how a rogue agent gets noticed.
+AUD-2,Audit,If the log cannot be written the call is denied,Met,none,ASI10,AML.M0024,MEASURE 2.4,AU-5,The LLM list has no logging item.
+AUD-3,Audit,The log records only verified identities,Met,none,ASI03,AML.M0024,MEASURE 2.4,AU-3,The LLM list has no logging item.
+AUD-4,Audit,Log lines cannot be forged and the agents cannot change the log,Partial,none,ASI10,AML.M0024,MEASURE 2.4,AU-9,The LLM list has no logging item.
+AUD-5,Audit,Each log line can be traced to the credential that made the call,Gap,none,ASI10,AML.M0024,MEASURE 2.4,AU-3,The LLM list has no logging item.
+BLD-1,Build and supply chain,Dependencies are locked and scanned and fixable high or critical findings block the merge,Met,LLM04:2026,ASI04,AML.T0010.001; AML.M0016,GOVERN 6.1; MAP 4.1,RA-5; SR-3,
+BLD-2,Build and supply chain,CI runs with least privilege and scans for secrets and code flaws,Met,LLM04:2026,ASI04,AML.T0010.001,MAP 4.2,SA-11; SA-15,
+BLD-3,Build and supply chain,Every new dependency or tool is approved by the owner and recorded,Met,LLM04:2026,ASI04,AML.M0023,GOVERN 6.1,CM-3; SR-3,
+BLD-4,Build and supply chain,Models and agent configs are listed in an AI bill of materials,Not applicable,LLM04:2026; LLM05:2026,ASI04,AML.M0023,MAP 4.1,CM-8; SR-4,
+TST-1,Testing,Each control has a test that fails if the control is removed,Met,all,all,AML.M0035,MEASURE 2.7,SA-11,Applies to every list item a control covers. It is how the other controls are shown to work.
+TST-2,Testing,Prompt injection cases run on every change over every front end,Met,LLM01:2026,ASI01; ASI02,AML.T0051.001; AML.M0035,MEASURE 2.7; MEASURE 2.13,SA-11; CA-8,
+TST-3,Testing,An open finding has a test that shows the attack working,Met,all,all,AML.M0035,MANAGE 1.4,CA-5,Applies to whatever list item the finding falls under.
+TST-4,Testing,Attack success is measured against a real model,Gap,LLM01:2026,ASI01,AML.M0035,MEASURE 2.13,SA-11,
+GOV-1,Governance,Every agent use case goes through intake and into an inventory before it gets a credential,Partial,LLM03:2026,ASI10,AML.M0026,GOVERN 1.6; MAP 1.1,CM-8; PM-5,Loose fit for ASI10: an agent nobody registered is one kind of rogue agent.
+GOV-2,Governance,Each agent has a named owner and a risk tier and a recorded approval,Partial,LLM03:2026,ASI03,AML.M0026,GOVERN 2.1; MAP 1.5,CA-6; PL-2,
+GOV-3,Governance,A threat model exists before the build and changes with the system,Met,all,all,AML.M0035,MAP 5.1,RA-3,A threat model covers every list item that applies to the system.
+GOV-4,Governance,An agent can be cut off within minutes,Partial,LLM03:2026,ASI10,AML.M0026,MANAGE 2.4,AC-2(3); IR-4,
+GOV-5,Governance,Agent incidents have a runbook and a practised response,Partial,all,ASI10,AML.M0024,GOVERN 4.3; MANAGE 4.3,IR-4; IR-8,Applies to any incident whatever list item caused it.
+GOV-6,Governance,Retiring an agent removes its credentials and access and anything it created,Partial,LLM03:2026,ASI10,AML.M0043,GOVERN 1.7,AC-2,

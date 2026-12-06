@@ -133,6 +133,12 @@
 - Mutation check: going back to passing titles failed 7 tests.
 - CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 
+### 2026-12-06: AI agent security standard (issue #25, plan 1B1 to 1B3)
+- `docs/standard/`: 39 controls in 8 families, one page per family. Each control has a requirement, the reason, the lab's files and tests as evidence, its status in the lab, and how a reviewer checks it. Status today: 21 Met, 10 Partial, 5 Gap, 3 Not applicable.
+- Every control is mapped to the OWASP LLM Top 10 2026, the OWASP Agentic Top 10 2026, MITRE ATLAS 2026.11, NIST AI RMF 1.0 and NIST SP 800-53 Rev. 5.2.0. Every ID was checked against its source on Dec 6 (`docs/standard/sources.md`). No mapping cell is blank; `none` and `all` carry a note.
+- `docs/standard/intake-walkthrough.md`: a fictional call-notes agent at a fictional bank taken from intake to a pilot approval with conditions and named residual risks. It ends with the four lab gaps that would block it (AID-4, TAC-7, IFC-3, TST-4).
+- `scripts/render_standard.py` builds `mapping.md` from `controls.csv`. `tests/test_standard.py` (162 checks) keeps the pages, the CSV, the cited files and tests, and the framework IDs in line. Checked by breaking it on purpose: a made-up ID, a status mismatch, a blank cell and a misspelled test name each fail it.
+- DECISIONS D23. CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 ### 2026-12-06: Promptfoo regression stage (plan 1A3)
 - `redteam/promptfoo/`: Promptfoo 0.127.0 (pinned, lockfile) runs the 13 attack cases plus RT-01 (fixed) and RT-02 (open, accepted) over HTTP and MCP: 30 tests, all pass locally in about 30 seconds. Python provider on a fresh local lab, Python assertions, no model or key (D23).
 - Mutation check: letting anyone call `publish` and passing titles in the handoff failed 18 of 30; the 12 that still passed are calls refused before the allowlist is asked.
