@@ -168,6 +168,9 @@ helm test lab
 kubectl -n agent-identity-lab logs lab-test-researcher   # and lab-test-writer
 ```
 
+Install either the chart or the plain manifests, not both: if the smoke test
+deployed the lab, remove it first with `kubectl delete -k deploy/kubernetes`
+(Helm won't take over the cluster-wide admission policy it didn't create).
 The release lives in the `default` namespace and the lab's objects in
 `agent-identity-lab`, because the chart makes the namespace itself (with its
 Pod Security labels). After an upgrade that restarts the issuer, restart the
