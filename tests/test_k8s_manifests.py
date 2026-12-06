@@ -45,7 +45,7 @@ def test_there_are_manifests():
 
 def test_kustomization_lists_every_server_manifest():
     listed = set(re.findall(r"^\s+-\s+(\S+\.yaml)\s*$", (K8S / "kustomization.yaml").read_text(), re.M))
-    expected = {f.name for f in FILES} - NOT_LAB_OBJECTS - {"demo-job.yaml"}
+    expected = {f.name for f in FILES} - NOT_LAB_OBJECTS - {"researcher-job.yaml", "writer-job.yaml"}
     assert listed == expected
 
 
@@ -72,7 +72,7 @@ def test_no_secrets_and_no_rbac():
 
 def test_every_service_account_mounts_no_token():
     sas = [d for d in DOCS if d[1] == "ServiceAccount"]
-    assert len(sas) == 3
+    assert {d[2] for d in sas} == {"lab-issuer", "lab-toolserver", "lab-researcher", "lab-writer"}
     for f, _, name, text in sas:
         assert re.search(r"^automountServiceAccountToken:\s*false\s*$", text, re.M), name
 
@@ -159,3 +159,51 @@ def test_admission_policy_denies_and_is_bound_to_the_lab_namespace():
 def test_kind_config_turns_off_the_default_cni():
     """kindnet didn't enforce NetworkPolicy in the test sandbox (D28); Cilium did."""
     assert re.search(r"disableDefaultCNI:\s*true", (K8S / "kind-cluster.yaml").read_text())
+
+
+# --- per-agent identity (D33) -----------------------------------------------------
+
+AGENT_JOBS = {"researcher": by("Job", "researcher"), "writer": by("Job", "writer")}
+
+
+@pytest.mark.parametrize("agent", sorted(AGENT_JOBS))
+def test_each_agent_runs_alone_on_its_own_service_account(agent):
+    text = AGENT_JOBS[agent]
+    assert re.search(rf"serviceAccountName:\s*lab-{agent}\s*$", text, re.M)
+    assert f'"--agent", "{agent}"' in text
+
+
+@pytest.mark.parametrize("agent", sorted(AGENT_JOBS))
+def test_agent_pod_projects_a_short_token_for_the_issuer_only(agent):
+    text = AGENT_JOBS[agent]
+    block = text.split("serviceAccountToken:", 1)[1]
+    assert re.search(r"audience:\s*agent-identity-lab-issuer\s*$", block, re.M)
+    assert int(re.search(r"expirationSeconds:\s*(\d+)", block).group(1)) <= 3600
+    assert '"--identity-token-file", "/var/run/secrets/lab/identity/token"' in text
+    assert "/var/run/secrets/kubernetes.io" not in text
+
+
+def test_only_agent_pods_project_tokens():
+    for f, kind, name, text in WORKLOADS:
+        if name not in AGENT_JOBS:
+            assert "serviceAccountToken" not in text, f"{kind}/{name}"
+
+
+def test_issuer_checks_cluster_tokens_from_a_configmap():
+    text = by("Deployment", "issuer")
+    for arg in ('"--cluster-jwks", "/cluster/jwks.json"', '"--cluster-audience", "agent-identity-lab-issuer"',
+                '"--cluster-namespace", "agent-identity-lab"', '"--cluster-issuer"'):
+        assert arg in text, arg
+    assert re.search(r"configMap:\s*\n\s+name:\s*cluster-jwks", text)
+
+
+def test_admission_policy_limits_projected_tokens():
+    vap = by("ValidatingAdmissionPolicy", "agent-identity-lab-pods")
+    assert "s.serviceAccountToken.audience == 'agent-identity-lab-issuer'" in vap
+    assert "s.serviceAccountToken.expirationSeconds <= 3600" in vap
+
+
+def test_service_account_names_match_the_issuer_mapping():
+    from issuer.agents import AGENT_SCOPES, AGENT_SERVICE_ACCOUNTS
+    assert set(AGENT_SERVICE_ACCOUNTS.values()) == set(AGENT_SCOPES)
+    assert set(AGENT_SERVICE_ACCOUNTS) == {f"lab-{a}" for a in AGENT_JOBS}

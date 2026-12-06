@@ -74,6 +74,8 @@ key is picked by `kid` from the issuer's published JWKS.
 `tests/test_tokens.py::test_token_signed_by_another_key_is_rejected`,
 `tests/test_tokens.py::test_alg_none_is_rejected`.
 
-**Gap.** The issuer does not authenticate the agent before it mints (P-01). On
-kind both agents share one pod and ServiceAccount (P-17). The tool server's
+**Gap.** The issuer does not authenticate the agent before it mints (P-01),
+except on kind, where it checks the pod's projected ServiceAccount token
+(DECISIONS D33). There, anyone who can create pods in the namespace can still
+run one under an agent's ServiceAccount (P-17). The tool server's
 fetch of the issuer's keys is not authenticated (P-03, under SC-8).

@@ -234,6 +234,13 @@
 - Tests written first and committed red (cd33ba0), then green: 23 new tests in `tests/test_agent_cards.py`, including the spec's canonical example, any edit breaking the signature, `alg` pinning, the four cases, an unknown signer whose `jku` server sees zero requests, and malformed card documents.
 - 631 tests pass locally.
 
+### 2026-12-06: Kubernetes phase 2: per-agent identity, Falco, Helm chart (plan 2B1, 2C3, 2A1)
+- Per-agent identity (D33): researcher and writer run as separate Jobs on `lab-researcher` and `lab-writer`, each with a projected, pod-bound token for the issuer only. The issuer (`issuer/cluster.py`) checks it against the cluster's JWKS from a ConfigMap and mints only for that pod's agent. A researcher pod asking for a writer token gets `403 agent_mismatch`. The admission policy now refuses projected tokens for any other audience or longer than an hour.
+- `scripts/k8s_smoke.sh`: 31 of 31 checks pass on kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5, up from 22. Running the issuer without the cluster flags and dropping the new admission rule failed 5.
+- Falco (D34): three rules in `deploy/falco/`, `falco -V` clean on 0.45.2. `scripts/falco_smoke.sh`: 5 of 5 pass (each rule fires on its attack, the normal researcher sets off none). The first run caught a false alarm on the token's mount folder, now excluded. Allowing port 443 in the rules failed the egress check.
+- Helm chart (D35): `charts/agent-identity-lab/` with a values schema and `helm test`. Installed on the cluster, and `helm test` passed. A wrong cluster issuer made it fail. `tests/test_helm_chart.py` checks the committed render matches the chart and the plain manifests.
+- New tests: `test_cluster_identity.py` (22), `test_falco_rules.py` (9), `test_helm_chart.py` (27), 9 more in `test_k8s_manifests.py`.
+- Not done, needs Andrew's OK: cosign, Trivy, chart-testing, GHCR publishing. Sandbox-only workarounds as in D28, plus a Falco memory-lock shim (D34). Not yet run on a normal machine.
 ### 2026-12-06: Identity Lab v2, session 4b: audit lines and a Sigma rule for card checks (D33)
 - `agentcards.client.audited_check`: one audit line per card check (`tool` `agent_card`, `agent` the partner), fail closed.
 - `detections/rules/lab_agent_card_rejected.yml`, converted for Splunk, Elastic and Sentinel with the same sigma-cli versions as before (`sigma check` passed).

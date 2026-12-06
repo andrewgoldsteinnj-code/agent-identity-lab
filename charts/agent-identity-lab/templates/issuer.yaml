@@ -1,0 +1,90 @@
+# Generated from deploy/kubernetes/issuer.yaml and kept in step by tests/test_helm_chart.py.
+# DEV-ONLY simulated OIDC issuer. The signing key is made at startup and lives
+# only in this pod's memory: there is no Kubernetes Secret for it. A restart makes
+# a new key, so restart the tool server after it (it fetches the JWKS once).
+# It mints a lab token only for the agent whose pod's projected ServiceAccount
+# token it is shown, checked offline against the cluster's public keys in the
+# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D33).
+# --cluster-issuer comes from .Values.cluster.issuer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: issuer
+  namespace: {{ include "lab.namespace" . }}
+  labels: &labels
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: issuer
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: lab-issuer
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: issuer
+          image: {{ include "lab.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "issuer.server", "--host", "0.0.0.0",
+                    "--issuer-url", "http://issuer:8001",
+                    "--cluster-jwks", "/cluster/jwks.json",
+                    "--cluster-issuer", {{ .Values.cluster.issuer | quote }},
+                    "--cluster-audience", "agent-identity-lab-issuer",
+                    "--cluster-namespace", {{ include "lab.namespace" . | quote }}]
+          ports:
+            - name: http
+              containerPort: 8001
+          readinessProbe:
+            httpGet:
+              path: /.well-known/jwks.json
+              port: http
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cluster-jwks
+              mountPath: /cluster
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: cluster-jwks
+          configMap:
+            name: cluster-jwks
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: issuer
+  namespace: {{ include "lab.namespace" . }}
+spec:
+  selector:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: issuer
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http

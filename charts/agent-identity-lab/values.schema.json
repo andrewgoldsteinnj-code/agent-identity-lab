@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Agent Identity Lab chart values",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image", "cluster", "identityToken", "demo"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag", "pullPolicy"],
+      "properties": {
+        "repository": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/:-]{0,254}$"},
+        "tag": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"},
+        "pullPolicy": {"type": "string", "enum": ["Never", "IfNotPresent", "Always"]}
+      }
+    },
+    "cluster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "jwks"],
+      "properties": {
+        "issuer": {"type": "string", "pattern": "^https://[^\\s]+$"},
+        "jwks": {"type": "string"}
+      }
+    },
+    "identityToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expirationSeconds"],
+      "properties": {
+        "expirationSeconds": {"type": "integer", "minimum": 600, "maximum": 3600}
+      }
+    },
+    "demo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handoff"],
+      "properties": {
+        "handoff": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(,[a-z0-9][a-z0-9_-]{0,63})*$"}
+      }
+    }
+  }
+}

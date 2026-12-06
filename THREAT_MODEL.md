@@ -297,8 +297,13 @@ No test covers any of these. Each one is a known gap, not a hidden one.
   edit or delete lines. There is no hash chain and no signature.
 - **The issuer has no client authentication.** Any caller that can reach the
   issuer (simulated OIDC) can get a token for any lab agent by naming it
-  (`issuer/server.py:76-84`). So the audit log's `agent` means "the identity the
-  token named", not "the process that made the call".
+  (`issuer/server.py`, `/token`). So the audit log's `agent` means "the identity
+  the token named", not "the process that made the call". On Kubernetes this is
+  narrowed (D33): the issuer mints only for the agent whose pod's projected
+  ServiceAccount token it is shown. What remains there is that anyone who can
+  create pods in the lab namespace can run one as `lab-writer`, and a token stays
+  good for up to 10 minutes after its pod is gone (the issuer checks offline,
+  with no TokenReview).
 - **No transport encryption between services.** The issuer, tool server and
   agents talk plain HTTP, including the tool server's JWKS fetch at startup.
   Anyone who can watch traffic on the compose network can read tokens off the

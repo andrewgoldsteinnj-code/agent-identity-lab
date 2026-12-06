@@ -1,0 +1,13 @@
+# The cluster's public ServiceAccount signing keys, for the issuer (D33). In the
+# plain manifests, scripts/k8s_cluster_jwks.sh makes this ConfigMap instead.
+{{- $jwks := required "set cluster.jwks: --set-file cluster.jwks=<(kubectl get --raw /openid/v1/jwks)" .Values.cluster.jwks }}
+{{- $keys := (fromJson $jwks).keys }}
+{{- if not $keys }}{{ fail "cluster.jwks holds no keys" }}{{ end }}
+{{- range $keys }}{{ if hasKey . "d" }}{{ fail "cluster.jwks must hold public keys only" }}{{ end }}{{ end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-jwks
+  namespace: {{ include "lab.namespace" . }}
+data:
+  jwks.json: {{ $jwks | quote }}

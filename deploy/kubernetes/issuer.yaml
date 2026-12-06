@@ -1,6 +1,11 @@
 # DEV-ONLY simulated OIDC issuer. The signing key is made at startup and lives
 # only in this pod's memory: there is no Kubernetes Secret for it. A restart makes
 # a new key, so restart the tool server after it (it fetches the JWKS once).
+# It mints a lab token only for the agent whose pod's projected ServiceAccount
+# token it is shown, checked offline against the cluster's public keys in the
+# `cluster-jwks` ConfigMap (scripts/k8s_cluster_jwks.sh makes it; D33).
+# --cluster-issuer is kind's default ServiceAccount issuer; check yours with
+#   kubectl get --raw /.well-known/openid-configuration
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,7 +36,11 @@ spec:
           image: agent-identity-lab:dev
           imagePullPolicy: Never
           command: ["python", "-m", "issuer.server", "--host", "0.0.0.0",
-                    "--issuer-url", "http://issuer:8001"]
+                    "--issuer-url", "http://issuer:8001",
+                    "--cluster-jwks", "/cluster/jwks.json",
+                    "--cluster-issuer", "https://kubernetes.default.svc.cluster.local",
+                    "--cluster-audience", "agent-identity-lab-issuer",
+                    "--cluster-namespace", "agent-identity-lab"]
           ports:
             - name: http
               containerPort: 8001
@@ -55,10 +64,16 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: cluster-jwks
+              mountPath: /cluster
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
+        - name: cluster-jwks
+          configMap:
+            name: cluster-jwks
 ---
 apiVersion: v1
 kind: Service

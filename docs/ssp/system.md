@@ -104,7 +104,7 @@ flowchart LR
 flowchart LR
   subgraph cluster["kind cluster: control plane, Cilium CNI (outside the boundary)"]
     subgraph ns["Authorization boundary: namespace agent-identity-lab<br/>Pod Security restricted, default-deny NetworkPolicy both ways"]
-      job["agents-demo Job<br/>ServiceAccount lab-agents<br/>researcher + writer"]
+      job["researcher and writer Jobs<br/>ServiceAccounts lab-researcher, lab-writer<br/>projected token for the issuer only"]
       iss["issuer Deployment<br/>ServiceAccount lab-issuer<br/>:8001, no egress"]
       ts["toolserver Deployment<br/>ServiceAccount lab-toolserver<br/>:8003 Service, :8002 probe only"]
       log[("emptyDir<br/>audit.jsonl")]

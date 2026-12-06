@@ -1,0 +1,65 @@
+# `helm test`: the researcher on its own pod and ServiceAccount (D33). It fails
+# unless the injected publish is attempted and denied.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test-researcher
+  namespace: {{ include "lab.namespace" . }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+  labels:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: agents
+    agent-identity-lab.example/agent: researcher
+spec:
+  restartPolicy: Never
+  serviceAccountName: lab-researcher
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: researcher
+      image: {{ include "lab.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["python", "-m", "agents.demo", "--issuer-url", "http://issuer:8001",
+                "--transport", "mcp", "--toolserver-url", "http://toolserver:8003/mcp",
+                "--identity-token-file", "/var/run/secrets/lab/identity/token",
+                "--agent", "researcher"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: identity
+          mountPath: /var/run/secrets/lab/identity
+          readOnly: true
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi
+    # Signed by the cluster, for the lab issuer only (not the Kubernetes API),
+    # bound to this pod, and rotated by the kubelet. 600 s is the shortest allowed.
+    - name: identity
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: agent-identity-lab-issuer
+              expirationSeconds: {{ .Values.identityToken.expirationSeconds }}
+              path: token

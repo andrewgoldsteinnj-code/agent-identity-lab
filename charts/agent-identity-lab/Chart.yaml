@@ -1,0 +1,10 @@
+apiVersion: v2
+name: agent-identity-lab
+description: >-
+  DEV-ONLY Agent Identity Lab on a local Kubernetes cluster: simulated OIDC issuer,
+  MCP tool server, per-agent identity from projected ServiceAccount tokens,
+  restricted pods, default-deny NetworkPolicies. Lab use only.
+type: application
+version: 0.1.0
+appVersion: "0.1"
+kubeVersion: ">=1.30.0-0"

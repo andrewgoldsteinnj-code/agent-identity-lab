@@ -27,7 +27,7 @@ the risk if the lab were deployed as it is, not of the lab on a laptop.
 | [P-14](#p-14) | Advisories in CI and local test tooling | RA-5, SR-3 | BLD-1 | Low | Risk accepted |
 | [P-15](#p-15) | Semgrep rule packs are not pinned | SA-11, SA-15 | BLD-2 | Low | Risk accepted |
 | [P-16](#p-16) | Build integrity rests on version pins only | CM-8, SI-7, SR-3, SR-4 | BLD-1, BLD-4 | Low | Open |
-| [P-17](#p-17) | On Kubernetes both agents share one identity | IA-9, SC-7 | AID-1, IFC-2 | Moderate | Open |
+| [P-17](#p-17) | On Kubernetes an agent is whoever runs as its ServiceAccount | IA-9, SC-7 | AID-1, IFC-2 | Moderate | Open |
 | [P-18](#p-18) | CI does not run on GitHub | RA-5, SA-11 | BLD-1, BLD-2 | Moderate | Risk accepted |
 | [P-19](#p-19) | An issuer restart breaks every call | SC-12 | AID-3 | Low | Open |
 | [P-20](#p-20) | Cryptography is not from a FIPS 140 validated module | SC-13 | AID-3 | Low | Open |
@@ -44,7 +44,7 @@ The simulated OIDC issuer mints a token for whichever known agent the caller nam
 - Identified: 2026-11-26
 - Risk if deployed: High
 - Status: Risk accepted
-- Milestone: Plan 2B1: each agent in its own pod and ServiceAccount, and the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's token. Done when the RT-02 test is turned around to assert the attack is blocked (DECISIONS D21).
+- Milestone: Plan 2B1: each agent in its own pod and ServiceAccount, and the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's token. Done on kind on Dec 6 (DECISIONS D33): there a researcher pod asking for a writer token is refused, checked by `scripts/k8s_smoke.sh`. Still open for local and Compose runs. Fully done when the RT-02 test is turned around to assert the attack is blocked (DECISIONS D21).
 - Mitigation now: Only lab containers can reach the issuer: Compose publishes no ports, and on kind a NetworkPolicy admits only the agents and tool server pods. Tokens live 5 minutes.
 - Why it is accepted: Operational requirement: the issuer is a labelled simulated OIDC stand-in whose job is to sign tokens; the lab demonstrates what the tool server does with a token. Accepted for the lab only, never for a deployment.
 
@@ -278,17 +278,17 @@ The base image is pinned by tag, not digest. The lockfile pins exact versions bu
 
 ## P-17
 
-**On Kubernetes both agents share one identity.**
+**On Kubernetes an agent is whoever runs as its ServiceAccount.**
 
-Both agents run in one pod under one ServiceAccount (`lab-agents`), and NetworkPolicy tells pods apart by label, so anyone who can create pods in the namespace can wear the `agents` label.
+Each agent now runs in its own pod under its own ServiceAccount, and the issuer mints only for the agent whose pod's projected token it is shown (DECISIONS D33). But anyone who can create pods in the namespace can run one as `lab-writer`, and NetworkPolicy still tells pods apart by the `agents` label. The issuer checks tokens offline, so a token stays good for up to 10 minutes after its pod is deleted.
 
 - 800-53: IA-9, SC-7
 - Standard controls: AID-1, IFC-2
-- Source: DECISIONS D28
+- Source: DECISIONS D28, D33
 - Identified: 2026-12-06
 - Risk if deployed: Moderate
 - Status: Open
-- Milestone: Plan 2B1 (as P-01), plus an identity-aware network policy or an admission rule that only the lab's own workloads may carry the `agents` label.
+- Milestone: An admission rule that only the lab's own Jobs may use the agent ServiceAccounts and carry the `agents` label, or SPIFFE/SPIRE workload identity; an identity-aware network policy.
 - Mitigation now: The namespace enforces Pod Security "restricted", no pod mounts an API token, and no RBAC is granted.
 
 ## P-18

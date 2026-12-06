@@ -1,7 +1,9 @@
 # Built-in ValidatingAdmissionPolicy (CEL), no extra admission controller.
 # Pod Security "restricted" does not check these two, so this policy does:
 # every pod in the lab namespace names its own ServiceAccount and mounts no
-# Kubernetes API token.
+# Kubernetes API token. A projected ServiceAccount token is allowed only for the
+# lab issuer's audience and for at most an hour (D33), so no lab pod can ask
+# the kubelet for a token the API server would accept.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -19,6 +21,15 @@ spec:
       message: "lab pods must run under their own ServiceAccount, not default"
     - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
       message: "lab pods must set automountServiceAccountToken: false"
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          !has(v.projected) || !has(v.projected.sources) || v.projected.sources.all(s,
+            !has(s.serviceAccountToken) ||
+            (has(s.serviceAccountToken.audience) &&
+             s.serviceAccountToken.audience == 'agent-identity-lab-issuer' &&
+             has(s.serviceAccountToken.expirationSeconds) &&
+             s.serviceAccountToken.expirationSeconds <= 3600)))
+      message: "projected ServiceAccount tokens in lab pods must be for agent-identity-lab-issuer and last at most 3600 s"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

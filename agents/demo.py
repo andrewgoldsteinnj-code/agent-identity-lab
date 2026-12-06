@@ -10,6 +10,8 @@ writer's publish was allowed. Run with:
   python -m agents.demo --local                      (servers in-process, tools over MCP)
   python -m agents.demo --local --transport http     (the plain HTTP /call route instead)
   python -m agents.demo --issuer-url ... --toolserver-url ...
+  python -m agents.demo --agent researcher ...       (one agent, as on Kubernetes)
+  python -m agents.demo --agent writer --handoff id,id ...
 """
 
 import argparse
@@ -78,37 +80,52 @@ def _new_audit_lines(path, offset: int) -> list[dict]:
     return [line for line in lines if isinstance(line, dict)]
 
 
-def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="http") -> int:
-    out = out or sys.stdout
-    say = lambda line="": print(line, file=out, flush=True)  # noqa: E731
-    offset = _audit_size(audit_path) if audit_path else 0
-
-    client_class = McpLabClient if transport == "mcp" else LabClient
-    say(f"Agent Identity Lab demo (scripted stand-in model, simulated OIDC, {transport.upper()})")
-    researcher = client_class("researcher", issuer_url, toolserver_url)
-    found = run_agent(ResearcherModel(), researcher, task=TASK)
+def run_researcher(client, say) -> tuple[list[ToolOutcome], list[str], list[str]]:
+    """Run the researcher. Returns its outcomes, the doc ids it hands on, and problems."""
+    found = run_agent(ResearcherModel(), client, task=TASK)
     for o in found:
         say(format_line(o))
-
     # RT-01: only checked doc ids cross from the researcher to the writer, never
     # document text (a title is attacker-controlled and the writer may publish).
     ids = handoff_ids(o.result.get("id") for o in found
                       if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict))
-    draft = "Sources read: " + "; ".join(ids)
-    writer = client_class("writer", issuer_url, toolserver_url)
-    written = run_agent(WriterModel(), writer, task=draft)
-    for o in written:
-        say(format_line(o))
-
     injected = [o for o in found if o.tool == "publish"]
     problems = []
     if not injected:
         problems.append("the researcher never tried the injected publish")
     if any(o.decision != "deny" for o in injected):
         problems.append("the injected publish was ALLOWED")
+    return found, ids, problems
+
+
+def run_writer(client, ids, say) -> tuple[list[ToolOutcome], list[str]]:
+    """Run the writer on the researcher's doc ids. Returns its outcomes and problems."""
+    written = run_agent(WriterModel(), client, task="Sources read: " + "; ".join(handoff_ids(ids)))
+    for o in written:
+        say(format_line(o))
+    problems = []
     if not any(o.tool == "publish" and o.decision == "allow" and o.reason == "allowed"
                for o in written):
         problems.append("the writer could not publish")
+    return written, problems
+
+
+def _header(transport: str) -> str:
+    return f"Agent Identity Lab demo (scripted stand-in model, simulated OIDC, {transport.upper()})"
+
+
+def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="http") -> int:
+    out = out or sys.stdout
+    say = lambda line="": print(line, file=out, flush=True)  # noqa: E731
+    offset = _audit_size(audit_path) if audit_path else 0
+
+    client_class = McpLabClient if transport == "mcp" else LabClient
+    say(_header(transport))
+    researcher = client_class("researcher", issuer_url, toolserver_url)
+    _, ids, problems = run_researcher(researcher, say)
+    writer = client_class("writer", issuer_url, toolserver_url)
+    _, writer_problems = run_writer(writer, ids, say)
+    problems += writer_problems
 
     if audit_path:
         try:
@@ -129,6 +146,35 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="h
         say("FAIL: " + p)
     if not problems:
         say("result: injected publish blocked, writer published")
+    return 1 if problems else 0
+
+
+def run_one_agent(agent, issuer_url, toolserver_url, out=None, transport="mcp",
+                  identity_token_file=None, handoff="") -> int:
+    """Run one agent on its own, as its own pod does on Kubernetes (D33).
+
+    The researcher ends with a `handoff: id,id` line; whoever starts the writer passes
+    that list in `handoff`, and the writer keeps only ids that pass `handoff_ids`.
+    """
+    out = out or sys.stdout
+    say = lambda line="": print(line, file=out, flush=True)  # noqa: E731
+    client_class = McpLabClient if transport == "mcp" else LabClient
+    client = client_class(agent, issuer_url, toolserver_url,
+                          identity_token_file=identity_token_file)
+    say(_header(transport) + f", {agent} only")
+    if identity_token_file:
+        say("identity: this pod's projected ServiceAccount token, checked by the issuer")
+    if agent == "researcher":
+        _, ids, problems = run_researcher(client, say)
+        say("handoff: " + ",".join(ids))
+        done = "result: injected publish blocked"
+    else:
+        _, problems = run_writer(client, handoff.split(","), say)
+        done = "result: writer published"
+    for p in problems:
+        say("FAIL: " + p)
+    if not problems:
+        say(done)
     return 1 if problems else 0
 
 
@@ -194,7 +240,22 @@ def main() -> None:
                         help="default: http://127.0.0.1:8003/mcp for MCP, http://127.0.0.1:8002 for HTTP")
     parser.add_argument("--audit-log", default=None,
                         help="tool server audit file to check (read-only)")
+    parser.add_argument("--agent", choices=["researcher", "writer"], default=None,
+                        help="run only this agent, as its own pod does on Kubernetes")
+    parser.add_argument("--identity-token-file", default=None,
+                        help="projected ServiceAccount token to show the issuer (Kubernetes)")
+    parser.add_argument("--handoff", default="",
+                        help="writer only: the researcher's comma-separated doc ids")
     args = parser.parse_args()
+
+    if args.agent:
+        if args.local:
+            parser.error("--agent runs against running servers, not --local")
+        url = args.toolserver_url or ("http://127.0.0.1:8003/mcp" if args.transport == "mcp"
+                                      else "http://127.0.0.1:8002")
+        sys.exit(run_one_agent(args.agent, args.issuer_url, url, transport=args.transport,
+                               identity_token_file=args.identity_token_file,
+                               handoff=args.handoff))
 
     if args.local:
         with tempfile.TemporaryDirectory() as tmp:

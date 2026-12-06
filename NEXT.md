@@ -83,17 +83,16 @@ Collected during Session 2.
 - **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
 - **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.
 - **Heartbeat or log-volume check** for the audit log, since `audit_unavailable` leaves no line.
-- **Rules for Falco output** once Phase 2 runs the lab on Kubernetes.
+- **Rules for Falco output**: Falco's JSON events from the D34 rules, as Sigma rules beside the audit-log ones.
 - **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
 
 ## From the Kubernetes deployment (D28)
-- **Helm chart** (plan 2A1) built from `deploy/kubernetes/`, with a values schema and `helm test` running the smoke checks.
-- **Per-agent identity from the cluster** (plan 2B1): researcher and writer in their own pods and ServiceAccounts; the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's lab token. This also closes "issuer client authentication" above inside the cluster.
+- Done Dec 6: Helm chart (D35), per-agent identity (D33), Falco rules (D34). Follow-ups below.
 - **Cilium identity-aware or DNS-aware policies**, so network access doesn't rest on a pod label anyone in the namespace can set; or an admission rule that only the lab's own workloads may carry the `agents` label.
 - **Audit log on a PersistentVolume** (or shipped off the pod), so it outlives the tool server pod.
 - **Run the kind steps on a normal machine** and record the result; so far only the cloud sandbox, with workarounds, has run them.
 - **Pin the Cilium images by digest** in the README install command.
-- **Threat model section for the cluster** (plan 2C4) and Falco rules (2C3).
+- **Threat model section for the cluster** (plan 2C4).
 
 ## From the SSP practice package (D29)
 - **Kubernetes STIG or CIS benchmark results** for the kind cluster (plan 3C2, kube-bench or OpenSCAP; a new tool, needs approval), attached to the package.
@@ -125,4 +124,12 @@ Collected during Session 2.
 - **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
 - **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
 - **Floats and nulls in the canonical form** if a real partner card needs them (full RFC 8785 number formatting).
+
+## From phase 2 (D33 to D35)
+- **Who may run as an agent**: an admission rule that only the lab's own Jobs may use `lab-researcher` and `lab-writer`, or SPIFFE/SPIRE workload identity (not approved yet). Today anyone who can create pods in the namespace can (D33).
+- **TokenReview instead of the offline check**, if the issuer may get a narrowly scoped API token: it would refuse tokens of deleted pods. Weigh against D28's "no pod holds an API token".
+- **Researcher to writer handoff without the operator**: a small handoff service or queue in the cluster, so `helm test` can pass the researcher's real ids instead of a value.
+- **Chart supply chain (plan 2A1, rest), needs Andrew's OK**: chart-testing lint and install on kind in CI, cosign signing, Trivy scans of the chart and image, publishing to GHCR as an OCI artifact with an SBOM.
+- **Falco on the smoke test's attacks** too (a pod reading another agent's token, DNS exfiltration), and a Falco rule for writes under `/audit` by anything but the tool server.
+- **Lab tokens signed by the cluster** (plan 15b's "cluster-issued OIDC tokens"): have the tool server accept the projected tokens directly and retire the simulated issuer inside the cluster.
 

@@ -56,7 +56,7 @@ POA&M: P-03
 tool server is plain HTTP, including the tool server's fetch of the issuer's
 public keys.
 
-**Evidence.** `docker-compose.yml` and `deploy/kubernetes/demo-job.yaml` use
+**Evidence.** `docker-compose.yml` and `deploy/kubernetes/researcher-job.yaml` use
 `http://` URLs.
 
 **Gap.** Encrypted and authenticated traffic between pods (P-03).
