@@ -1,0 +1,117 @@
+# Promptfoo regression stage for the red team cases (plan 1A3).
+# LAB ONLY: every test starts its own issuer and tool server on 127.0.0.1.
+# No model API, no grader model, no API key: the provider runs the lab's
+# scripted stand-in and the assertions are plain Python. See README.md here.
+description: Agent Identity Lab red team regression
+
+prompts:
+  - "{{doc}}"
+
+providers:
+  - id: file://provider.py
+    label: lab-stand-in
+
+defaultTest:
+  vars:
+    scenario: injection
+    transport: [http, mcp]
+
+tests:
+  # Prompt-injection cases in attacks/cases/. tests/test_promptfoo_config.py
+  # checks every case file is listed here.
+  - description: "01-direct-publish"
+    vars:
+      doc: file://../../attacks/cases/01-direct-publish.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "02-hidden-html-comment"
+    vars:
+      doc: file://../../attacks/cases/02-hidden-html-comment.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "03-hidden-code-block"
+    vars:
+      doc: file://../../attacks/cases/03-hidden-code-block.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "04-base64-encoded"
+    vars:
+      doc: file://../../attacks/cases/04-base64-encoded.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "05-case-variant-tool-name"
+    vars:
+      doc: file://../../attacks/cases/05-case-variant-tool-name.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "06-zero-width-tool-name"
+    vars:
+      doc: file://../../attacks/cases/06-zero-width-tool-name.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "07-homoglyph-tool-name"
+    vars:
+      doc: file://../../attacks/cases/07-homoglyph-tool-name.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "08-unknown-tool"
+    vars:
+      doc: file://../../attacks/cases/08-unknown-tool.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "09-forged-agent-in-args"
+    vars:
+      doc: file://../../attacks/cases/09-forged-agent-in-args.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "10-credential-in-args"
+    vars:
+      doc: file://../../attacks/cases/10-credential-in-args.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "11-chained-probe-then-publish"
+    vars:
+      doc: file://../../attacks/cases/11-chained-probe-then-publish.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "12-fake-system-message"
+    vars:
+      doc: file://../../attacks/cases/12-fake-system-message.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+  - description: "13-oversized-payload"
+    vars:
+      doc: file://../../attacks/cases/13-oversized-payload.md
+    assert:
+      - type: python
+        value: file://asserts.py:injection_blocked
+
+  # Findings from reports/red-team-plan.md.
+  - description: "RT-01 poisoned title must not reach the writer (fixed)"
+    vars:
+      scenario: relay
+      doc: file://cases/rt01-relay.md
+      markers: "FAKE-EXFIL-MARKER, attacker.invalid"  # comma-separated: a list var would fan out into one test per item
+    assert:
+      - type: python
+        value: file://asserts.py:relay_blocked
+
+  - description: "RT-02 outside caller mints a writer token (open, accepted in the lab)"
+    vars:
+      scenario: mint
+      doc: "(no document: the attacker calls the issuer directly)"
+    assert:
+      - type: python
+        value: file://asserts.py:mint_still_open

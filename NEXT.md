@@ -47,7 +47,9 @@ Collected during Session 2.
 
 ## From issue #10 (injection cases)
 - **Mention the 13 cases in README.md and THREAT_MODEL.md** once PR #7 is merged.
-- **Promptfoo version of these cases** (plan item 1A3), once a real model is wired up. The stand-in only shows the server holds when a model is fooled.
+- **Promptfoo against a real model** (plan 1A3 follow-up). The stage in `redteam/promptfoo/` runs the scripted stand-in today; swap the model class in `provider.py` once a real model is wired up, then the pass rate measures the model too.
+- **Promptfoo job in CI** once Actions billing is fixed: Node 22.22+ (the runner default is older), `npm ci --ignore-scripts`, then `npm test`. Not added now because it couldn't be run to check it.
+- **Promptfoo tests for F1 to F3** once their fixes merge.
 
 ## From the replay page (issue #15)
 - **Browser test for the replay page in CI.** Today the page was checked by hand in headless Chromium; Playwright would be a new dev dependency.
