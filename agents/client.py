@@ -30,8 +30,11 @@ class LabError(Exception):
 
 class LabClient:
     def __init__(self, agent: str, issuer_url: str, toolserver_url: str, timeout: float = 5,
-                 clock: Callable[[], float] = time.time):
+                 clock: Callable[[], float] = time.time, identity_token_file: str | None = None):
         self.agent = agent
+        # On Kubernetes: the pod's projected ServiceAccount token, sent to the issuer as
+        # proof of who is asking (D29). Read fresh each time; the kubelet rotates it.
+        self._identity_token_file = identity_token_file
         self._issuer_url = issuer_url.rstrip("/")
         self._toolserver_url = toolserver_url.rstrip("/")
         self._timeout = timeout
@@ -59,7 +62,14 @@ class LabClient:
     def token(self) -> str:
         if self._token and self._clock() < self._expires_at - TOKEN_REFRESH_MARGIN:
             return self._token
-        status, body = self._post(self._issuer_url + "/token", {"agent": self.agent})
+        headers = {}
+        if self._identity_token_file:
+            try:
+                with open(self._identity_token_file, encoding="ascii") as f:
+                    headers["Authorization"] = "Bearer " + f.read().strip()
+            except (OSError, UnicodeDecodeError) as exc:
+                raise LabError(f"cannot read the identity token: {exc}") from exc
+        status, body = self._post(self._issuer_url + "/token", {"agent": self.agent}, headers)
         token = body.get("access_token") if isinstance(body, dict) else None
         if status != 200 or not isinstance(token, str):
             raise LabError(f"issuer refused a token for {self.agent!r} ({status})")

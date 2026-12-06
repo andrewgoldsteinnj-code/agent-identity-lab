@@ -1,9 +1,9 @@
-# The researcher and writer demo (D11: one pod, two clients, two tokens).
-# It doesn't read the audit log here; scripts/k8s_smoke.sh reads it from the tool server.
+# The researcher on its own pod and ServiceAccount (D29). It prints a
+# "handoff: id,id" line that the writer Job is started with (writer-job.yaml).
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: agents-demo
+  name: researcher
   namespace: agent-identity-lab
 spec:
   backoffLimit: 0
@@ -13,9 +13,10 @@ spec:
       labels:
         app.kubernetes.io/name: agent-identity-lab
         app.kubernetes.io/component: agents
+        agent-identity-lab.example/agent: researcher
     spec:
       restartPolicy: Never
-      serviceAccountName: lab-agents
+      serviceAccountName: lab-researcher
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -25,11 +26,13 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: agents
+        - name: researcher
           image: agent-identity-lab:dev
           imagePullPolicy: Never
           command: ["python", "-m", "agents.demo", "--issuer-url", "http://issuer:8001",
-                    "--transport", "mcp", "--toolserver-url", "http://toolserver:8003/mcp"]
+                    "--transport", "mcp", "--toolserver-url", "http://toolserver:8003/mcp",
+                    "--identity-token-file", "/var/run/secrets/lab/identity/token",
+                    "--agent", "researcher"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -45,7 +48,19 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: identity
+              mountPath: /var/run/secrets/lab/identity
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi
+        # Signed by the cluster, for the lab issuer only (not the Kubernetes API),
+        # bound to this pod, and rotated by the kubelet. 600 s is the shortest allowed.
+        - name: identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: agent-identity-lab-issuer
+                  expirationSeconds: 600
+                  path: token
