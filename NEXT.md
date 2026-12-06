@@ -102,4 +102,15 @@ Collected during Session 2.
 - **POA&M as a spreadsheet** in the FedRAMP template's column order, if wanted. The CSV opens in Excel already.
 - **Check the diagram arrows against the NetworkPolicies** in a test, as the ports table is checked against the manifests.
 - **Two stale lines in the standard**: IFC-1 says scan finding F1 is in NEXT.md and UCH-3 says F2 is; both were fixed (`reports/red-team-report.md`, F1 to F3). The SSP narratives already say fixed.
+## From Identity Lab v2, session 1 (D29)
+- **Assertion replay check** on `jti`, if Entra documents one for federated assertions (not checked).
+- **Assertions with several audiences**: PyJWT accepts an `aud` list that contains the expected value; check what Entra does and match it.
+- **Generic error reasons to callers** (`invalid_client` only) while keeping the detailed reason in the audit log, if the teaching value stops being worth the issuer-trust leak.
+- **Compare with a real Entra token** once Andrew approves a lab-only tenant (plan session 6), then drop the "simulated" label where it holds.
+
+## From Identity Lab v2, session 2 (D30)
+- **End-to-end Entra demo over HTTP**: the lab issuer server has no `--audience` flag, so it can't mint upstream tokens for `api://AzureADTokenExchange` from the command line yet. Add the flag, then an agents client that runs the two-step and calls the tool server in `--entra-lab-tenant` mode, plus a replay page scenario.
+- **Agent inventory (plan session 3)**: move the Entra-id-to-name table in `entra/lab_tenant.py` into `inventory/agents.yaml`, with a test that the inventory, the sim directory and the Cedar policy agree, and a retire-an-agent test.
+- **THREAT_MODEL.md and the standard**: add the shared-blueprint risk and the agent identity checks (AID controls) once the HTTP demo exists.
+- **Audit the blueprint**: log `xms_par_app_azp` on tool server audit lines, as Microsoft advises for resource servers.
 

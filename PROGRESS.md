@@ -204,4 +204,17 @@
 - `docs/ssp/`: system description with a practice categorization (Moderate), users and roles, components, ports table, and Mermaid boundary diagrams for Compose and kind; narratives for all 42 SP 800-53 controls the standard maps (16 Implemented, 23 Partially implemented, 3 Planned); a POA&M of 20 rows (15 open, 5 risk accepted) covering every Partial or Gap standard control, RT-01's residual, RT-02 and SECURITY.md's accepted advisories.
 - `scripts/render_ssp.py` builds `poam.md` and the control index; `tests/test_ssp.py` (209 tests) keeps the package in step with the standard, the manifests and the cited tests.
 - Full suite: 708 passed locally. CI not run: Actions is blocked by billing.
+### 2026-12-06: Identity Lab v2, session 1: simulated Entra token service (D29)
+- Plan: the "Identity Lab v2 on Azure" doc in the project. Andrew chose this repo for v2, landing after the clean public copy.
+- `entra/directory.py` (apps, federated credentials with Microsoft's documented limits, app roles and grants), `entra/lab_tenant.py` (sample tenant: researcher and writer trust one upstream subject each; toolserver defines `Tools.Read` and `Tools.Publish`), `entra/sim.py` (token endpoint logic and audit), `entra/server.py` (stdlib HTTP, Entra v2.0 paths, form bodies only, no repeated parameters, 16 KB cap).
+- Tests written first and committed red (ef30a99: collection error), then green: 48 new tests in `tests/test_entra_sim.py` and `tests/test_entra_server.py`. They include a pod presenting another agent's upstream token (`subject_mismatch`), an untrusted issuer refused with no key fetch, a forged assertion under a trusted `iss`, wrong audience, expiry, `alg: none`, and an HTTP round trip against the live lab issuer whose result passes the tool server's own `verify_token`.
+- 547 tests pass locally.
+
+### 2026-12-06: Identity Lab v2, session 2: Agent ID exchange and tool server profile (D30)
+- `entra/directory.py`: `AgentBlueprint`, `AgentIdentity` (sponsor required, no credentials, parent must be a blueprint), enable flag.
+- `entra/sim.py`: the `fmi_path` two-step. Refuses an agent of another blueprint, an unknown or disabled agent, a blueprint asking for anything but the exchange audience, an upstream token handed straight to an agent identity, a T1 used by another agent, a forged or expired T1, and a resource token reused as T1. Agent claims on resource tokens.
+- `entra/lab_tenant.py`: one blueprint and one agent identity per agent; the session 1 tenant kept as `build_classic_directory`; `lab_token_profile()`.
+- `toolserver/entra_profile.py` and a `profile` argument through the gate, `/call`, MCP `tools/call` and `tools/list`; `--entra-lab-tenant` flag.
+- Tests written first and committed red (3e9a0ac), then green: 40 new tests in `tests/test_entra_agent_id.py` and `tests/test_entra_toolserver.py`, including the shared-blueprint risk and T1 refused at the tool server.
+- 587 tests pass locally.
 
