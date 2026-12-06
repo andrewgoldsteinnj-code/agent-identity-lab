@@ -70,3 +70,12 @@ Collected during Session 2.
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
 - **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
+
+## From the Kubernetes deployment (D23)
+- **Helm chart** (plan 2A1) built from `deploy/kubernetes/`, with a values schema and `helm test` running the smoke checks.
+- **Per-agent identity from the cluster** (plan 2B1): researcher and writer in their own pods and ServiceAccounts; the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's lab token. This also closes "issuer client authentication" above inside the cluster.
+- **Cilium identity-aware or DNS-aware policies**, so network access doesn't rest on a pod label anyone in the namespace can set; or an admission rule that only the lab's own workloads may carry the `agents` label.
+- **Audit log on a PersistentVolume** (or shipped off the pod), so it outlives the tool server pod.
+- **Run the kind steps on a normal machine** and record the result; so far only the cloud sandbox, with workarounds, has run them.
+- **Pin the Cilium images by digest** in the README install command.
+- **Threat model section for the cluster** (plan 2C4) and Falco rules (2C3).
