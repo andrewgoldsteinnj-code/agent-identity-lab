@@ -46,7 +46,7 @@ REASON_TEXT = {
     "invalid_request": "malformed or oversized request, refused before any token check",
     "audit_unavailable": "audit log unavailable, denied (fail closed)",
     "internal_error": "internal error, denied",
-    # agent card checks (tool "agent_card", D33)
+    # agent card checks (tool "agent_card", D36)
     "unsigned_card": "agent card has no signature",
     "unknown_signing_key": "agent card signed by a key nobody approved",
     "bad_signature": "agent card signature does not match its content",

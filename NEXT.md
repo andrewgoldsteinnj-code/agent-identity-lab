@@ -118,9 +118,10 @@ Collected during Session 2.
 - **Reload the inventory without a restart**, together with the Cedar reload already listed (GOV-4).
 
 ## From Identity Lab v2, session 4 (D32)
-- **A replay page scenario for card checks** (the audit lines exist since D33).
+- **A replay page scenario for card checks** (the audit lines exist since D36).
 - **Check the ATLAS ids against the replacement for the deprecated atlas-data v5.6.0 file**, and ASI04 and ASI07 against the OWASP Agentic document itself.
-- **An A2A message exchange with the partner**, so the researcher actually hands work over after the card check; then the injected-description case runs end to end in `entra.demo`.
+- **A2A in `entra.demo`**: card check, then `SendMessage` with an Entra agent token for the partner as a resource (an app with its own app role in the inventory), then the injected reply denied at the tool server. The exchange itself exists since D37, with lab issuer tokens.
+- **Audit lines for A2A sends and partner refusals**, in the same format as D36.
 - **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
 - **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
 - **Floats and nulls in the canonical form** if a real partner card needs them (full RFC 8785 number formatting).
