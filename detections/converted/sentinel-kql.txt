@@ -1,0 +1,21 @@
+### detections/rules/lab_agent_tool_outside_allowlist.yml
+decision =~ "deny" and reason =~ "tool_not_allowed"
+
+### detections/rules/lab_agent_unknown_tool.yml
+decision =~ "deny" and reason =~ "unknown_tool"
+
+### detections/rules/lab_forged_or_foreign_token.yml
+decision =~ "deny" and (reason in~ ("invalid_signature", "wrong_issuer", "wrong_audience", "invalid_token"))
+
+### detections/rules/lab_invalid_request.yml
+decision =~ "deny" and reason =~ "invalid_request"
+
+### detections/rules/lab_tool_call_denied.yml
+decision =~ "deny"
+
+### detections/rules/lab_tool_name_hidden_characters.yml
+tool matches regex "[^ -~]"
+
+### detections/rules/lab_tool_name_oversized.yml
+tool matches regex ".{257}"
+

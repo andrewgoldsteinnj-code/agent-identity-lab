@@ -32,9 +32,6 @@ Collected during Session 2.
 - **Record tool errors in the audit log**, not just the authorization decision.
 
 ## From Session 5 (docs, security scan, final review)
-- **Cap or replace the logged tool name** (scan F1). Log only names in `policy.TOOLS` and a placeholder for anything else, so an unauthenticated caller can't add ~49 KB per request to the fail-closed audit log. Consider rate-limiting unauthenticated denies and rotating the file.
-- **Escape the tool name in console output** (scan F2). `print_decision` in `toolserver/server.py` prints it raw, so a newline forges a console line. Print `repr(tool)` or the JSON-escaped value.
-- **Catch every exception around `json.loads` in `/call`** (scan F3). Deep nesting (`RecursionError`) and integers over 4300 digits (`ValueError`) drop the request with no audit line. Route them to `invalid_request`, with a catch-all in `do_POST`. Also: `_invalid` swallows an audit-write failure, so a malformed request can be denied with no line. Then tick the Audit log box in SPEC.md.
 - **Fix two overstated code comments**: `toolserver/__init__.py:1` says "MCP tool server" (it is plain HTTP, D9), and `docker-compose.yml:2` says "nothing is reachable from the host" (on Linux the host can reach container bridge IPs). Also soften `docs/short-lived-tokens.md` ("the audit log can say who did what") and `toolserver/server.py:7` ("Every POST /call writes exactly one audit line", see F3).
 - **Check `jti`** so a token can't be replayed inside its 5 minutes.
 - **Show injection that travels between agents**: the writer's draft is built from what the researcher read (`agents/demo.py:78-82`), and the writer may publish. A demo and a mitigation (e.g. treating handed-over text as data, or a human check before publish) would round out THREAT_MODEL.md.
@@ -67,5 +64,21 @@ Collected during Session 2.
 
 ## From the red team plan (plan 1A1)
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
-- **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
+- **RT-01's last residual**: a doc id of up to 64 safe characters, chosen by whoever deploys the corpus, still reaches the post. A human approval step before publish would close it (D23).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
+
+## From the Sigma rules (plan 3B1)
+- **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
+- **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.
+- **Heartbeat or log-volume check** for the audit log, since `audit_unavailable` leaves no line.
+- **Rules for Falco output** once Phase 2 runs the lab on Kubernetes.
+- **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
+
+## From the Kubernetes deployment (D23)
+- **Helm chart** (plan 2A1) built from `deploy/kubernetes/`, with a values schema and `helm test` running the smoke checks.
+- **Per-agent identity from the cluster** (plan 2B1): researcher and writer in their own pods and ServiceAccounts; the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's lab token. This also closes "issuer client authentication" above inside the cluster.
+- **Cilium identity-aware or DNS-aware policies**, so network access doesn't rest on a pod label anyone in the namespace can set; or an admission rule that only the lab's own workloads may carry the `agents` label.
+- **Audit log on a PersistentVolume** (or shipped off the pod), so it outlives the tool server pod.
+- **Run the kind steps on a normal machine** and record the result; so far only the cloud sandbox, with workarounds, has run them.
+- **Pin the Cilium images by digest** in the README install command.
+- **Threat model section for the cluster** (plan 2C4) and Falco rules (2C3).

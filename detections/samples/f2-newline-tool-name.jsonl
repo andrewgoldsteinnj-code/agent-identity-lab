@@ -1,0 +1,1 @@
+{"time": "2026-12-06T08:01:06.438542+00:00", "agent": null, "tool": "x\nwriter publish ALLOW", "decision": "deny", "reason": "missing_token"}

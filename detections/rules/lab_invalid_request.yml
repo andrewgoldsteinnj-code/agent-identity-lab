@@ -1,0 +1,26 @@
+title: Lab Tool Server Refused A Malformed Or Oversized Request
+id: 3fe50759-671b-448c-9637-ac139018316f
+status: experimental
+description: |
+  The tool server refused a request before any token check: a body over the
+  16 KB limit (case 13), bad JSON, or a body with no tool name. Real clients
+  send well-formed calls, so these point to fuzzing or to an agent told to
+  push a large payload. Agent and tool are null in these lines.
+  OWASP LLM10:2025. MITRE ATLAS AML.T0029 (Denial of AI Service).
+references:
+  - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/reports/red-team-plan.md
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    decision: deny
+    reason: invalid_request
+  condition: selection
+falsepositives:
+  - A client bug that sends malformed bodies
+level: low

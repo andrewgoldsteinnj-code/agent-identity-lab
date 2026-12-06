@@ -133,6 +133,27 @@
 - Mutation check: going back to passing titles failed 7 tests.
 - CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 
+### 2026-12-06: Red team report (plan 1A2)
+- `reports/red-team-report.md`: RT-01 (fixed, with a residual), RT-02 (accepted risk in the lab, with the real-deployment fix), and the scan's F1 to F3 (Low, open, with planned fixes), each with severity and basis.
+- Corrected two claims: RT-01 was already a known gap in THREAT_MODEL.md, not a new discovery; and THREAT_MODEL's entry now reflects the fix.
+
+### 2026-12-06: Scan findings F1, F2 fixed; server enforces doc ids
+- F1: caller-chosen values in the audit log are cut to 128 characters. F2: the console line escapes control characters and is capped. The server refuses corpus files whose id is outside `DOC_ID_PATTERN` (D23).
+- Tests written first and committed red (8f72a63, collection error), then green: 306 pass locally. Mutation checks: undoing the cap failed 3 tests, the escaping 4, the id check 5.
+- Correction: F3 had been fixed on Dec 5 (67b485a), but THREAT_MODEL, NEXT and the red team report still listed it as open. All three now say fixed. SPEC's Audit log box is ticked.
+### 2026-12-06: Sigma detection rules (plan 3B1, first part)
+- `detections/rules/`: 8 Sigma rules (7 single-event, 1 correlation) for the red team's attacks, from the tool server's audit log.
+- `detections/samples/`: 20 audit logs from real lab runs (benign traffic, the demo, the 13 attack cases, a burst, a forged token, F1, F2, RT-02). `python -m detections.samples` makes them again.
+- `tests/test_detections.py`: every rule fires on exactly its expected samples and none fires on benign traffic; the samples are rebuilt on a fresh lab and compared. Mutation checks: a too-broad regex failed 16 tests, a raised burst threshold failed 2.
+- `scripts/convert_sigma.sh`: `sigma check` plus conversion to Splunk, Elastic (ES|QL, Lucene) and Sentinel (KQL), output in `detections/converted/`. sigma-cli ran from scratch venvs, not as a lab dependency (D23).
+- Not run in a live SIEM yet. CI is blocked by the GitHub billing issue; checks ran locally.
+### 2026-12-06: Lab on Kubernetes (plan 2C1, 2C2; Phase 2 start)
+- `deploy/kubernetes/`: namespace with Pod Security "restricted", a ValidatingAdmissionPolicy, one ServiceAccount per workload with no API token and no RBAC, default-deny NetworkPolicies, issuer and tool server Deployments, and the demo as a Job. No Secrets (D23).
+- `scripts/k8s_smoke.sh` runs the demo in the cluster and tries to break each guardrail. On kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5: 22 of 22 checks pass. Removing the default-deny and tool server ingress policies made it fail 3 checks.
+- kindnet was tried first and did not enforce NetworkPolicy in the sandbox (kernel without nfqueue); the smoke test caught it. The kind config now turns kindnet off for Cilium.
+- `tests/test_k8s_manifests.py`: 17 static checks, plain text like the hygiene tests. Breaking three manifests on purpose failed 3 of them. Full suite: 308 pass.
+- CI is blocked by the GitHub billing issue; checks were run locally.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
@@ -143,6 +164,7 @@
 - The publish outbox lives in memory and goes away when the tool server stops.
 - Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
+- On Kubernetes both agents share one pod and ServiceAccount, NetworkPolicy tells pods apart by label, and the audit log lives on an emptyDir (D23).
 
 ### 2026-12-05: v0.1 gate review
 - `RELEASE_NOTES.md` lists what v0.1 holds and checks each Phase 0 measure with evidence. All met except two that are Andrew's: making the repo public, and the explain-it test.

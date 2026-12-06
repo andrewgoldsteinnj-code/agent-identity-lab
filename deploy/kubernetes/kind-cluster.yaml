@@ -1,0 +1,6 @@
+# Local kind cluster for the lab, with kind's default CNI turned off so Cilium
+# can enforce the NetworkPolicies (see README, "On Kubernetes").
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true

@@ -1,0 +1,11 @@
+name: Agent Identity Lab audit log in Splunk
+priority: 100
+transformations:
+  - id: lab_audit_sourcetype
+    type: add_condition
+    conditions:
+      sourcetype: agent_identity_lab:audit
+    rule_conditions:
+      - type: logsource
+        product: agent_identity_lab
+        service: toolserver_audit
