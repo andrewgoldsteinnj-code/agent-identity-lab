@@ -20,76 +20,10 @@ jobs:
       - run: pip install -r requirements-lock.txt -r requirements-dev.txt
       - run: pytest -q
 
-  secret-scan:
-    runs-on: ubuntu-latest
-    env:
-      GITLEAKS_VERSION: 8.30.1
-      # sha256 of gitleaks_8.30.1_linux_x64.tar.gz from the official release checksums file
-      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Install gitleaks (pinned, checksum verified)
-        run: |
-          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
-          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
-          tar xzf "${tarball}" gitleaks
-      - name: Scan full git history
-        run: ./gitleaks git --redact -v .
-
-  dependency-scan:
-    # Blocks on high or critical findings that have a fix (DECISIONS D14).
-    # Medium and low are printed and go on SECURITY.md's known-issues list.
-    runs-on: ubuntu-latest
-    env:
-      OSV_SCANNER_VERSION: 2.7.1
-      # sha256 of osv-scanner_linux_amd64 from the official v2.7.1 osv-scanner_SHA256SUMS file
-      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Install OSV-Scanner (pinned, checksum verified)
-        run: |
-          bin="osv-scanner_linux_amd64"
-          curl -sSfLO "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/${bin}"
-          echo "${OSV_SCANNER_SHA256}  ${bin}" | sha256sum -c -
-          install -m 0755 "${bin}" ./osv-scanner
-      - name: Scan the lockfile
-        run: |
-          code=0
-          # JSON goes to stdout; everything else goes to stderr.
-          ./osv-scanner scan source --format json \
-            --lockfile "requirements.txt:requirements-lock.txt" > osv.json || code=$?
-          # 0 = no findings, 1 = findings (the gate decides). Anything else is a scanner error.
-          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
-            echo "osv-scanner failed with exit code $code"; exit 1
-          fi
-      - name: Apply the blocking threshold
-        run: python scripts/osv_gate.py osv.json
-
-  sast:
-    # Semgrep on the lab's code. Blocks on ERROR findings (DECISIONS D20).
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - run: pip install -r requirements-sast-lock.txt
-      - name: Semgrep scan
-        env:
-          SEMGREP_SEND_METRICS: "off"
-        run: |
-          code=0
-          semgrep scan --config p/python --config p/security-audit --metrics=off \
-            --json --output semgrep.json . || code=$?
-          # 0 = ran (findings or not); the gate decides. Anything else is a scan error.
-          if [ "$code" -ne 0 ] && [ "$code" -ne 1 ]; then
-            echo "semgrep failed with exit code $code"; exit 1
-          fi
-      - name: Apply the blocking threshold
-        run: python scripts/semgrep_gate.py semgrep.json
+  appsec:
+    # Secret scan, dependency scan, Semgrep and an SBOM from the shared pipeline (DECISIONS D23).
+    # Pinned to a reviewed commit of andrewgoldsteinnj-code/appsec-pipeline.
+    uses: andrewgoldsteinnj-code/appsec-pipeline/.github/workflows/appsec.yml@48f21b96f253c447d0d45760c3197a30adfd513d # v0.1
+    with:
+      osv-lockfiles: "requirements.txt:requirements-lock.txt"
+      semgrep-configs: "p/python p/security-audit"

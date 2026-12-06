@@ -113,7 +113,9 @@ pytest -q
 
 CI runs the tests, a gitleaks scan of the full git history, an OSV-Scanner
 check of the locked dependencies, and a Semgrep scan of the code on every push and pull request
-(`.github/workflows/ci.yml`). The tests include 13 prompt-injection cases in
+(`.github/workflows/ci.yml`; the scans come from the shared
+[appsec-pipeline](https://github.com/andrewgoldsteinnj-code/appsec-pipeline) workflow, which also
+builds an SBOM). The tests include 13 prompt-injection cases in
 `attacks/cases/`, each run end to end and each required to stay blocked.
 
 ### Replay page

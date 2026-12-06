@@ -67,17 +67,18 @@ def test_dev_requirements_are_pinned():
     assert requirement_pins(ROOT / "requirements-dev.txt")
 
 
-def test_ci_installs_from_the_lockfile_and_scans_it():
+def test_ci_installs_from_the_lockfile():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert "-r requirements-lock.txt" in ci
-    assert "requirements.txt:requirements-lock.txt" in ci
-    assert "scripts/osv_gate.py" in ci
 
 
-def test_semgrep_runs_in_ci_from_a_pinned_lockfile():
+def test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile():
+    """D23: gitleaks, OSV-Scanner, Semgrep and the SBOM come from appsec-pipeline, pinned to a commit."""
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
-    assert "-r requirements-sast-lock.txt" in ci
-    assert "scripts/semgrep_gate.py" in ci
-    assert "--metrics=off" in ci
-    locked = requirement_pins(ROOT / "requirements-sast-lock.txt")
-    assert locked.get("semgrep") == requirement_pins(ROOT / "requirements-sast.txt")["semgrep"]
+    assert re.search(
+        r"uses: andrewgoldsteinnj-code/appsec-pipeline/\.github/workflows/appsec\.yml@[0-9a-f]{40}\b", ci
+    )
+    assert 'osv-lockfiles: "requirements.txt:requirements-lock.txt"' in ci
+    assert 'semgrep-configs: "p/python p/security-audit"' in ci
+    for off in ("secret-scan: false", "dependency-scan: false", "sast: false"):
+        assert off not in ci, f"CI turns off a scan: {off}"
