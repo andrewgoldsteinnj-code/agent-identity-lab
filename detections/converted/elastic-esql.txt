@@ -17,7 +17,7 @@ from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab
 from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and tool rlike ".*([^ -\\~]).*"
 
 ### detections/rules/lab_tool_name_oversized.yml
-from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and tool rlike ".*(.{257}).*"
+from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and tool rlike ".*(\\.\\.\\.\\(\\+[0-9]+ chars\\))"
 
 ### detections/rules/lab_agent_deny_burst.yml (correlation; first query is the base rule)
 from * metadata _id, _index, _version | where event.dataset=="agent_identity_lab.audit" and decision=="deny"

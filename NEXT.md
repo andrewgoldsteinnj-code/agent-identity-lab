@@ -42,7 +42,7 @@ Collected during Session 2.
 
 ## From the secure template session (Dec 5)
 - **Turn on the main ruleset the day the repo goes public** (D15): PR required, required checks `test`, `appsec / secret-scan`, `appsec / dependency-scan`, `appsec / sast`, no force push, no deletion.
-- **Pin the scanner versions and Semgrep's rule packs**: moved to appsec-pipeline's NEXT.md (D23).
+- **Pin the scanner versions and Semgrep's rule packs**: moved to appsec-pipeline's NEXT.md (D26).
 - **A workflow that files GitHub issues for medium and low findings**, with an `issues: write` token scoped to that one job.
 
 ## From issue #10 (injection cases)
@@ -86,7 +86,7 @@ Collected during Session 2.
 - **Rules for Falco output** once Phase 2 runs the lab on Kubernetes.
 - **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
 
-## From the Kubernetes deployment (D23)
+## From the Kubernetes deployment (D28)
 - **Helm chart** (plan 2A1) built from `deploy/kubernetes/`, with a values schema and `helm test` running the smoke checks.
 - **Per-agent identity from the cluster** (plan 2B1): researcher and writer in their own pods and ServiceAccounts; the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's lab token. This also closes "issuer client authentication" above inside the cluster.
 - **Cilium identity-aware or DNS-aware policies**, so network access doesn't rest on a pod label anyone in the namespace can set; or an admission rule that only the lab's own workloads may carry the `agents` label.

@@ -21,7 +21,7 @@ jobs:
       - run: pytest -q
 
   appsec:
-    # Secret scan, dependency scan, Semgrep and an SBOM from the shared pipeline (DECISIONS D23).
+    # Secret scan, dependency scan, Semgrep and an SBOM from the shared pipeline (DECISIONS D26).
     # Pinned to a reviewed commit of andrewgoldsteinnj-code/appsec-pipeline.
     uses: andrewgoldsteinnj-code/appsec-pipeline/.github/workflows/appsec.yml@48f21b96f253c447d0d45760c3197a30adfd513d # v0.1
     with:

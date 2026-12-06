@@ -17,5 +17,5 @@ event.dataset:agent_identity_lab.audit AND decision:deny
 event.dataset:agent_identity_lab.audit AND tool:/.*([^ -\~]).*/
 
 ### detections/rules/lab_tool_name_oversized.yml
-event.dataset:agent_identity_lab.audit AND tool:/.*(.{257}).*/
+event.dataset:agent_identity_lab.audit AND tool:/.*(\.\.\.\(\+[0-9]+ chars\))/
 
