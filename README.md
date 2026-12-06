@@ -38,6 +38,9 @@ memory at startup.
 The threats this covers, the tests for each, and what it doesn't cover are in
 [THREAT_MODEL.md](THREAT_MODEL.md).
 
+The same controls, written as a standard with a framework mapping and a
+worked intake-to-approval example, are in [docs/standard/](docs/standard/README.md).
+
 ## How it fits together
 
 ```
@@ -59,6 +62,7 @@ writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key fro
 | `toolserver/` | Token checks, the allowlist as a Cedar policy (`toolserver/policies/lab.cedar`), audit log, and the three tools (`search_docs`, `read_doc`, `publish`). Two front ends on one gate: MCP over streamable HTTP (`/mcp`, port 8003) and plain HTTP `POST /call` (port 8002). |
 | `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
 | `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
+| `docs/standard/` | The AI agent security standard: the lab's controls as requirements, mapped to OWASP, MITRE ATLAS, NIST AI RMF and NIST SP 800-53, plus an intake-to-approval walkthrough. Not part of the corpus (the corpus reads only `*.md` directly inside `docs/`). |
 | `tests/` | pytest suite. |
 
 ## Run it

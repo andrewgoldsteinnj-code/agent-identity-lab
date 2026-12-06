@@ -70,3 +70,14 @@ Collected during Session 2.
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
 - **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
+
+## From the security standard (issue #25)
+- **Add `toolserver/policies/` to CODEOWNERS** (TAC-5). Today a policy change needs no owner review on paper.
+- **Log the token `jti` on every audit line** (AUD-5). Already listed above; the standard makes it a named gap.
+- **Reload the Cedar policy without a restart**, so cutting off one agent doesn't stop the others (GOV-4).
+- **Written retirement and cut-off steps for a lab agent** (GOV-4, GOV-6), and a test that runs them.
+- **Point one AI Incident Tabletop scenario at this lab's audit log** (GOV-5).
+- **Intake records for `researcher` and `writer`** in the walkthrough's format, with a risk tier (GOV-1, GOV-2).
+- **Map to NIST AI 600-1** (the Generative AI profile) and to 800-53 control parts, if a federal role asks for it.
+- **Re-map the attack cases to LLM 2026 IDs** using the crosswalk in `docs/standard/sources.md`, and use the full Agentic titles in the red team plan.
+- **Export the mapping as a spreadsheet** if a reader wants one. The CSV opens in Excel already.
