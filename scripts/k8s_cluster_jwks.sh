@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copies the cluster's public ServiceAccount signing keys into the lab namespace
 # as the `cluster-jwks` ConfigMap, so the issuer can check agent pods' projected
-# tokens without any access to the Kubernetes API (DECISIONS D29). Lab use only.
+# tokens without any access to the Kubernetes API (DECISIONS D33). Lab use only.
 #
 # Run it after the namespace exists and before the issuer starts, and again if
 # the cluster's signing key changes. Prints the cluster's token issuer, which

@@ -1,4 +1,4 @@
-"""Static checks on the lab's Falco rules (DECISIONS D30).
+"""Static checks on the lab's Falco rules (DECISIONS D34).
 
 Falco itself checks the syntax (`falco -V`, see PROGRESS.md) and
 scripts/falco_smoke.sh sets each rule off on a live cluster. These run without

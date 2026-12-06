@@ -200,10 +200,41 @@
 - `docs/standard/06-build-and-supply-chain.md` cited `scripts/osv_gate.py` and its tests, which moved to appsec-pipeline (PR 29). It now cites the hygiene tests that pin that workflow.
 - Six decisions were all numbered D23. They are now D23 (doc id pattern) to D28 (Kubernetes), in file order, with every reference updated. A stale copy of the old D22 text under D23 was removed.
 
+### 2026-12-06: SSP practice package (plan 3C1, D29)
+- `docs/ssp/`: system description with a practice categorization (Moderate), users and roles, components, ports table, and Mermaid boundary diagrams for Compose and kind; narratives for all 42 SP 800-53 controls the standard maps (16 Implemented, 23 Partially implemented, 3 Planned); a POA&M of 20 rows (15 open, 5 risk accepted) covering every Partial or Gap standard control, RT-01's residual, RT-02 and SECURITY.md's accepted advisories.
+- `scripts/render_ssp.py` builds `poam.md` and the control index; `tests/test_ssp.py` (209 tests) keeps the package in step with the standard, the manifests and the cited tests.
+- Full suite: 708 passed locally. CI not run: Actions is blocked by billing.
+### 2026-12-06: Identity Lab v2, session 1: simulated Entra token service (D29)
+- Plan: the "Identity Lab v2 on Azure" doc in the project. Andrew chose this repo for v2, landing after the clean public copy.
+- `entra/directory.py` (apps, federated credentials with Microsoft's documented limits, app roles and grants), `entra/lab_tenant.py` (sample tenant: researcher and writer trust one upstream subject each; toolserver defines `Tools.Read` and `Tools.Publish`), `entra/sim.py` (token endpoint logic and audit), `entra/server.py` (stdlib HTTP, Entra v2.0 paths, form bodies only, no repeated parameters, 16 KB cap).
+- Tests written first and committed red (ef30a99: collection error), then green: 48 new tests in `tests/test_entra_sim.py` and `tests/test_entra_server.py`. They include a pod presenting another agent's upstream token (`subject_mismatch`), an untrusted issuer refused with no key fetch, a forged assertion under a trusted `iss`, wrong audience, expiry, `alg: none`, and an HTTP round trip against the live lab issuer whose result passes the tool server's own `verify_token`.
+- 547 tests pass locally.
+
+### 2026-12-06: Identity Lab v2, session 2: Agent ID exchange and tool server profile (D30)
+- `entra/directory.py`: `AgentBlueprint`, `AgentIdentity` (sponsor required, no credentials, parent must be a blueprint), enable flag.
+- `entra/sim.py`: the `fmi_path` two-step. Refuses an agent of another blueprint, an unknown or disabled agent, a blueprint asking for anything but the exchange audience, an upstream token handed straight to an agent identity, a T1 used by another agent, a forged or expired T1, and a resource token reused as T1. Agent claims on resource tokens.
+- `entra/lab_tenant.py`: one blueprint and one agent identity per agent; the session 1 tenant kept as `build_classic_directory`; `lab_token_profile()`.
+- `toolserver/entra_profile.py` and a `profile` argument through the gate, `/call`, MCP `tools/call` and `tools/list`; `--entra-lab-tenant` flag.
+- Tests written first and committed red (3e9a0ac), then green: 40 new tests in `tests/test_entra_agent_id.py` and `tests/test_entra_toolserver.py`, including the shared-blueprint risk and T1 refused at the tool server.
+- 587 tests pass locally.
+
+### 2026-12-06: Identity Lab v2, session 3: agent inventory and HTTP demo (D31)
+- `inventory/agents.yaml` and `entra/inventory.py`; the sim tenant and the tool server profile are built from it.
+- `python -m entra.demo`: issuer, sim and tool server on free ports, the two-step for each agent, tool calls, and two attacks. All seven steps end as expected.
+- `issuer/server.py --audience`.
+- Tests written first and committed red (8e75392), then green: 23 new tests in `tests/test_entra_inventory.py` and `tests/test_entra_demo.py`, including inventory against Cedar, a retired agent refused at the sim and at the tool server, and the demo end to end.
+
+### 2026-12-06: Identity Lab v2, session 4: poisoned agent cards (D32)
+- A2A spec signing rules checked against the spec source on GitHub (1.0.0, commit 33e0c1a).
+- `agentcards/card.py` (canonical form, ES256 detached JWS sign and verify), `agentcards/client.py` (fetch from the well-known path, approve, pin check), `agentcards/server.py` (sample partner serving its card).
+- `attacks/agent_cards/`: the approved card and three poisoned versions, with a README table of expected results.
+- Tests written first and committed red (cd33ba0), then green: 23 new tests in `tests/test_agent_cards.py`, including the spec's canonical example, any edit breaking the signature, `alg` pinning, the four cases, an unknown signer whose `jku` server sees zero requests, and malformed card documents.
+- 631 tests pass locally.
+
 ### 2026-12-06: Kubernetes phase 2: per-agent identity, Falco, Helm chart (plan 2B1, 2C3, 2A1)
-- Per-agent identity (D29): researcher and writer run as separate Jobs on `lab-researcher` and `lab-writer`, each with a projected, pod-bound token for the issuer only. The issuer (`issuer/cluster.py`) checks it against the cluster's JWKS from a ConfigMap and mints only for that pod's agent. A researcher pod asking for a writer token gets `403 agent_mismatch`. The admission policy now refuses projected tokens for any other audience or longer than an hour.
+- Per-agent identity (D33): researcher and writer run as separate Jobs on `lab-researcher` and `lab-writer`, each with a projected, pod-bound token for the issuer only. The issuer (`issuer/cluster.py`) checks it against the cluster's JWKS from a ConfigMap and mints only for that pod's agent. A researcher pod asking for a writer token gets `403 agent_mismatch`. The admission policy now refuses projected tokens for any other audience or longer than an hour.
 - `scripts/k8s_smoke.sh`: 31 of 31 checks pass on kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5, up from 22. Running the issuer without the cluster flags and dropping the new admission rule failed 5.
-- Falco (D30): three rules in `deploy/falco/`, `falco -V` clean on 0.45.2. `scripts/falco_smoke.sh`: 5 of 5 pass (each rule fires on its attack, the normal researcher sets off none). The first run caught a false alarm on the token's mount folder, now excluded. Allowing port 443 in the rules failed the egress check.
-- Helm chart (D31): `charts/agent-identity-lab/` with a values schema and `helm test`. Installed on the cluster, and `helm test` passed. A wrong cluster issuer made it fail. `tests/test_helm_chart.py` checks the committed render matches the chart and the plain manifests.
+- Falco (D34): three rules in `deploy/falco/`, `falco -V` clean on 0.45.2. `scripts/falco_smoke.sh`: 5 of 5 pass (each rule fires on its attack, the normal researcher sets off none). The first run caught a false alarm on the token's mount folder, now excluded. Allowing port 443 in the rules failed the egress check.
+- Helm chart (D35): `charts/agent-identity-lab/` with a values schema and `helm test`. Installed on the cluster, and `helm test` passed. A wrong cluster issuer made it fail. `tests/test_helm_chart.py` checks the committed render matches the chart and the plain manifests.
 - New tests: `test_cluster_identity.py` (22), `test_falco_rules.py` (9), `test_helm_chart.py` (27), 9 more in `test_k8s_manifests.py`.
-- Not done, needs Andrew's OK: cosign, Trivy, chart-testing, GHCR publishing. Sandbox-only workarounds as in D28, plus a Falco memory-lock shim (D30). Not yet run on a normal machine.
+- Not done, needs Andrew's OK: cosign, Trivy, chart-testing, GHCR publishing. Sandbox-only workarounds as in D28, plus a Falco memory-lock shim (D34). Not yet run on a normal machine.

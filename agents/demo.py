@@ -151,7 +151,7 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="h
 
 def run_one_agent(agent, issuer_url, toolserver_url, out=None, transport="mcp",
                   identity_token_file=None, handoff="") -> int:
-    """Run one agent on its own, as its own pod does on Kubernetes (D29).
+    """Run one agent on its own, as its own pod does on Kubernetes (D33).
 
     The researcher ends with a `handoff: id,id` line; whoever starts the writer passes
     that list in `handoff`, and the writer keeps only ids that pass `handoff_ids`.

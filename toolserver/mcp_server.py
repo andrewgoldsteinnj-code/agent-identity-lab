@@ -31,7 +31,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from toolserver import policy
 from toolserver.audit import AuditLog
 from toolserver.auth import AuthError, token_from_header, verify_token
-from toolserver.gate import AUDIT_UNAVAILABLE, CallDenied, authorize_call
+from toolserver.gate import AUDIT_UNAVAILABLE, CallDenied, authorize_call, lab_identity
 from toolserver.server import INVALID_REQUEST, MAX_BODY_BYTES, DecisionHook
 from toolserver.tools import ToolError, Tools
 
@@ -111,6 +111,7 @@ def make_mcp_app(
     allowed_hosts: Sequence[str] = LOCAL_HOSTS,
     clock: Callable[[], float] = time.time,
     on_decision: DecisionHook | None = None,
+    profile=None,
 ):
     def report(agent, tool, decision, reason):
         if on_decision is not None:
@@ -123,20 +124,21 @@ def make_mcp_app(
         try:
             token = token_from_header(_header(ctx, "authorization"))
             claims = verify_token(token, jwks=jwks, issuer=issuer, audience=audience, clock=clock)
+            agent, _ = lab_identity(claims, profile)
         except AuthError:
             return types.ListToolsResult(tools=[])
-        allowed = policy.AGENT_TOOLS.get(claims.get("sub"), frozenset())
+        allowed = policy.AGENT_TOOLS.get(agent, frozenset())
         return types.ListToolsResult(tools=[_tool(n) for n in TOOL_SPECS if n in allowed])
 
     async def call_tool(ctx, params):
         tool = params.name
         try:
             claims = authorize_call(_header(ctx, "authorization"), tool, jwks=jwks, issuer=issuer,
-                                    audience=audience, audit=audit, clock=clock)
+                                    audience=audience, audit=audit, clock=clock, profile=profile)
         except CallDenied as denied:
             report(denied.agent, tool, "deny", denied.reason)
             return _result({"decision": "deny", "reason": denied.reason}, error=True)
-        report(claims["sub"], tool, "allow", "allowed")
+        report(claims["lab_agent"], tool, "allow", "allowed")
         try:
             result = tools.run(tool, dict(params.arguments or {}))
         except ToolError as exc:

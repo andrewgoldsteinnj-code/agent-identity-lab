@@ -1,4 +1,4 @@
-# `helm test`: the researcher on its own pod and ServiceAccount (D29). It fails
+# `helm test`: the researcher on its own pod and ServiceAccount (D33). It fails
 # unless the injected publish is attempted and denied.
 apiVersion: v1
 kind: Pod

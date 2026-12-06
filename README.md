@@ -41,6 +41,10 @@ The threats this covers, the tests for each, and what it doesn't cover are in
 The same controls, written as a standard with a framework mapping and a
 worked intake-to-approval example, are in [docs/standard/](docs/standard/README.md).
 
+An SSP-style practice package (not an ATO) built on that mapping, with a system
+description, boundary diagrams, NIST SP 800-53 control narratives and a POA&M,
+is in [docs/ssp/](docs/ssp/README.md).
+
 ## How it fits together
 
 ```
@@ -63,6 +67,7 @@ writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key fro
 | `agents/` | Scripted stand-in models, a two-node LangGraph loop, and the demo. |
 | `docs/`, `attacks/` | The document corpus the researcher searches. `attacks/injected_doc.md` holds the injection. |
 | `docs/standard/` | The AI agent security standard: the lab's controls as requirements, mapped to OWASP, MITRE ATLAS, NIST AI RMF and NIST SP 800-53, plus an intake-to-approval walkthrough. Not part of the corpus (the corpus reads only `*.md` directly inside `docs/`). |
+| `docs/ssp/` | The SSP practice package: system description, boundary diagrams, 800-53 control narratives and the POA&M. Practice only, not an ATO. Not part of the corpus. |
 | `tests/` | pytest suite. |
 
 ## Run it
@@ -129,7 +134,7 @@ guardrails. It exits 0 only if every check passes:
 
 | Guardrail | What the smoke test tries |
 |---|---|
-| Per-agent identity (D29) | the researcher's pod asks the issuer for a writer token (refused, `agent_mismatch`); the tool server's ServiceAccount asks for one (refused); a pod with no projected token asks (refused) |
+| Per-agent identity (D33) | the researcher's pod asks the issuer for a writer token (refused, `agent_mismatch`); the tool server's ServiceAccount asks for one (refused); a pod with no projected token asks (refused) |
 | Pod Security "restricted" on the namespace | a privileged pod is rejected |
 | ValidatingAdmissionPolicy (built in, CEL) | a pod that mounts a Kubernetes API token, runs as the `default` ServiceAccount, or projects a token for the Kubernetes API or for longer than an hour, is rejected |
 | One ServiceAccount per workload and per agent, no API token, no RBAC | no token file in the issuer or tool server pods; no Secrets in the namespace |
@@ -145,7 +150,7 @@ a projected ServiceAccount token from the kubelet: signed by the cluster, for
 the audience `agent-identity-lab-issuer` only (the Kubernetes API won't accept
 it), bound to the pod, and good for 10 minutes. The agent shows it to the
 issuer, which checks it offline against the cluster's public keys and mints a
-lab token only for the agent that ServiceAccount stands for (DECISIONS D29).
+lab token only for the agent that ServiceAccount stands for (DECISIONS D33).
 Lab tokens are still signed by the simulated OIDC issuer; what changed is that,
 in the cluster, the issuer now knows who is asking. The researcher prints a
 `handoff:` line of doc ids, and the writer's Job is started with them.
@@ -155,7 +160,7 @@ in the cluster, the issuer now knows who is asking. The researcher prints a
 `charts/agent-identity-lab/` installs the same objects as `deploy/kubernetes/`
 (a test checks they match), with a values schema that refuses unknown keys, a
 bad handoff or a token lifetime over an hour, and `helm test` running the
-researcher and the writer as test pods (DECISIONS D31):
+researcher and the writer as test pods (DECISIONS D35):
 
 ```bash
 helm install lab charts/agent-identity-lab --set-file cluster.jwks=<(kubectl get --raw /openid/v1/jwks) --wait
@@ -175,7 +180,7 @@ published yet; cosign, Trivy and chart-testing wait for approval (NEXT.md).
 `deploy/falco/agent-identity-lab-rules.yaml` holds three Falco rules scoped to
 the lab namespace: a shell started in a lab pod, a credential file read by
 anything but the agent reading its own token, and an outbound connection to a
-port the lab doesn't use (DECISIONS D30). Install Falco with them, then set
+port the lab doesn't use (DECISIONS D34). Install Falco with them, then set
 each one off:
 
 ```bash
@@ -284,6 +289,53 @@ hasn't been proven, so it isn't logged as fact.
 OWASP LLM and Agentic Top 10 lists. [reports/red-team-report.md](reports/red-team-report.md)
 lists the findings, their severity, and whether each is fixed or accepted, and why.
 
+## Identity Lab v2 on Azure (in progress)
+
+`entra/` is a DEV-ONLY **simulated Entra** token service. It follows the shape
+of Microsoft Entra's v2.0 endpoints and the Entra Agent ID model, as documented
+on Microsoft Learn. It is not Microsoft Entra, and nothing here talks to a real
+tenant.
+
+- Each lab agent has its own **agent identity blueprint**, which holds a
+  federated credential trusting one upstream subject (today the lab issuer,
+  later a kind ServiceAccount token). Under it sits one **agent identity** with
+  a named sponsor and no credentials of its own.
+- The blueprint presents its upstream token with `fmi_path=<agent identity>`
+  and gets an exchange token (T1). The agent identity presents T1 and gets an
+  access token for the tool server with `tid`, `azp`, `oid`, `idtyp=app`, the
+  agent facets `xms_act_fct` and `xms_sub_fct`, the parent blueprint in
+  `xms_par_app_azp`, and app `roles`.
+- Started with `--entra-lab-tenant`, the tool server reads those tokens through
+  `toolserver/entra_profile.py`: right tenant, app-only, agent identity facets,
+  a known `azp` with the expected `oid`, and roles mapped to the lab's scopes.
+  The Cedar policy is unchanged.
+
+- `inventory/agents.yaml` is the agent inventory: owner, sponsor, risk tier,
+  allowed tools, the upstream subject and the Entra ids of each agent. The
+  simulated tenant and the tool server's profile are built from it, tests
+  check it against the Cedar policy, and setting an agent to `retired` cuts
+  off both its token exchange and any token it already holds.
+
+Run the whole flow over HTTP on 127.0.0.1 with one command:
+
+```
+python -m entra.demo
+```
+
+It starts the lab issuer, the sim and the tool server on free ports, runs the
+two-step for each agent, calls tools, and tries two attacks (a pod asking for
+another agent's identity, and the exchange token sent straight to the tool
+server). It exits 0 only if every step ends as expected (DECISIONS D29 to D31).
+
+**Poisoned agent cards.** `agentcards/` signs and checks A2A Agent Cards as
+the A2A 1.0 spec describes (RFC 8785 canonical form, detached ES256 JWS). Before
+an agent talks to a partner, the partner's card must be signed by a pinned
+key and match the card a person approved. `attacks/agent_cards/` holds the
+cases: an injection in an approved card (accepted, and the fooled agent's
+`publish` is still denied by the tool server), a swapped endpoint (bad
+signature), a rug pull re-signed by the partner's real key (changed since
+approval), and an unknown signer whose `jku` is never fetched (DECISIONS D32).
+
 ## Known limits
 
 This is a lab, not a product. What it doesn't do yet:
@@ -320,6 +372,9 @@ This is a lab, not a product. What it doesn't do yet:
 - **CI scanning is partial.** Semgrep, OSV-Scanner and gitleaks run; CodeQL,
   Snyk and Trivy from the plan do not (RELEASE_NOTES.md says why). Semgrep's
   rule packs are fetched at run time and are not pinned.
+- **The SSP package is practice.** It covers the 42 SP 800-53 controls the
+  standard maps, not a baseline, and nobody has assessed or authorized the
+  lab (docs/ssp/README.md).
 - **Kubernetes is a local kind deployment, checked in a cloud sandbox.** It
   ran there only with two sandbox-only workarounds (old cgroup v1 kernel,
   missing kernel capability) that are not in the repo, so it has not yet been
@@ -328,14 +383,25 @@ This is a lab, not a product. What it doesn't do yet:
   create pods in the namespace can run a pod as `lab-writer` and get a writer
   token. The issuer checks cluster tokens offline, so a token stays good for
   up to 10 minutes after its pod is deleted, and the `cluster-jwks` ConfigMap
-  must be refreshed if the cluster's signing key changes (D29).
+  must be refreshed if the cluster's signing key changes (D33).
 - **Falco rules have only run in the sandbox**, on Falco 0.45.2 with its
   modern eBPF probe, and only against the attacks in `scripts/falco_smoke.sh`.
-  Falco there needed a sandbox-only shim for a memory-lock limit (D30). The
+  Falco there needed a sandbox-only shim for a memory-lock limit (D34). The
   rules don't feed the Sigma rules or a SIEM yet. The audit log lives on an `emptyDir`
   and goes away with the tool server pod. kind's default network plugin did
   not enforce NetworkPolicy in testing, so the kind config turns it off for
   Cilium (DECISIONS D28).
+- **Simulated Entra, not real.** `entra/` copies the shape of Entra's token
+  endpoint from Microsoft's docs; it has not been compared with tokens from a
+  real tenant. It accepts only federated assertions (no secrets or
+  certificates), does not check assertion replay, and its per-request error
+  reasons tell a caller whether an issuer is trusted. The layout of the
+  Agent ID exchange token (T1) is the lab's own, since Microsoft documents
+  what Entra checks about it but not its contents (DECISIONS D29, D30).
+- **Agent card checks cover the card, not the conversation.** The lab checks a
+  partner's card before use. There is no A2A message exchange with the partner
+  yet, the card's text is not filtered, and the canonical form supports only
+  the JSON subset the lab's cards use (no floats or nulls) (DECISIONS D32).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

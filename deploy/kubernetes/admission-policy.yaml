@@ -2,7 +2,7 @@
 # Pod Security "restricted" does not check these two, so this policy does:
 # every pod in the lab namespace names its own ServiceAccount and mounts no
 # Kubernetes API token. A projected ServiceAccount token is allowed only for the
-# lab issuer's audience and for at most an hour (D29), so no lab pod can ask
+# lab issuer's audience and for at most an hour (D33), so no lab pod can ask
 # the kubelet for a token the API server would accept.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy

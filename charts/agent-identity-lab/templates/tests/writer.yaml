@@ -1,4 +1,4 @@
-# `helm test`: the writer on its own pod and ServiceAccount (D29), handed the doc
+# `helm test`: the writer on its own pod and ServiceAccount (D33), handed the doc
 # ids in .Values.demo.handoff (the schema allows plain doc ids only). It fails
 # unless the writer can publish.
 apiVersion: v1

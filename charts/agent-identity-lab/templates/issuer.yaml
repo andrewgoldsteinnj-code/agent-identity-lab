@@ -4,7 +4,7 @@
 # a new key, so restart the tool server after it (it fetches the JWKS once).
 # It mints a lab token only for the agent whose pod's projected ServiceAccount
 # token it is shown, checked offline against the cluster's public keys in the
-# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D29).
+# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D33).
 # --cluster-issuer comes from .Values.cluster.issuer.
 apiVersion: apps/v1
 kind: Deployment

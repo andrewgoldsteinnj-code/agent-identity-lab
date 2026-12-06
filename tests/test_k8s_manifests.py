@@ -161,7 +161,7 @@ def test_kind_config_turns_off_the_default_cni():
     assert re.search(r"disableDefaultCNI:\s*true", (K8S / "kind-cluster.yaml").read_text())
 
 
-# --- per-agent identity (D29) -----------------------------------------------------
+# --- per-agent identity (D33) -----------------------------------------------------
 
 AGENT_JOBS = {"researcher": by("Job", "researcher"), "writer": by("Job", "writer")}
 

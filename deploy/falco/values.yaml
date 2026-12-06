@@ -1,5 +1,5 @@
 # Values for the falcosecurity/falco Helm chart (tested with chart 9.2.2, Falco
-# 0.45.2) on the lab's kind cluster. Lab use only (DECISIONS D30). Install with:
+# 0.45.2) on the lab's kind cluster. Lab use only (DECISIONS D34). Install with:
 #   helm install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
 #     -f deploy/falco/values.yaml \
 #     --set-file 'customRules.agent-identity-lab-rules\.yaml=deploy/falco/agent-identity-lab-rules.yaml'

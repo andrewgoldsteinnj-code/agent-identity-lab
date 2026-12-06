@@ -3,7 +3,7 @@
 # a new key, so restart the tool server after it (it fetches the JWKS once).
 # It mints a lab token only for the agent whose pod's projected ServiceAccount
 # token it is shown, checked offline against the cluster's public keys in the
-# `cluster-jwks` ConfigMap (scripts/k8s_cluster_jwks.sh makes it; D29).
+# `cluster-jwks` ConfigMap (scripts/k8s_cluster_jwks.sh makes it; D33).
 # --cluster-issuer is kind's default ServiceAccount issuer; check yours with
 #   kubectl get --raw /.well-known/openid-configuration
 apiVersion: apps/v1

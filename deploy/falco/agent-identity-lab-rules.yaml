@@ -1,4 +1,4 @@
-# Falco runtime rules for the Agent Identity Lab on Kubernetes (DECISIONS D30).
+# Falco runtime rules for the Agent Identity Lab on Kubernetes (DECISIONS D34).
 # Lab use only. They watch the lab namespace and nothing else, and they stand on
 # their own: no macro from Falco's default rules is needed.
 #

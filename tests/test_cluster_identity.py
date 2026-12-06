@@ -1,4 +1,4 @@
-"""Per-agent identity on Kubernetes (DECISIONS D29).
+"""Per-agent identity on Kubernetes (DECISIONS D33).
 
 The issuer mints a lab token only for the agent whose pod's projected
 ServiceAccount token it is shown. A fake cluster signing key stands in for the

@@ -1,4 +1,4 @@
-"""The Helm chart (DECISIONS D31) against the plain manifests in deploy/kubernetes/.
+"""The Helm chart (DECISIONS D35) against the plain manifests in deploy/kubernetes/.
 
 Helm isn't needed here. scripts/render_chart.sh renders the chart with its
 defaults into charts/rendered/default.yaml; these tests check that the render

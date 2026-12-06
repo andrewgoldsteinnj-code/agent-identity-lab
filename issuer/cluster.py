@@ -1,4 +1,4 @@
-"""Who is asking for a lab token, when the lab runs on Kubernetes (D29).
+"""Who is asking for a lab token, when the lab runs on Kubernetes (D33).
 
 Each agent pod gets a projected ServiceAccount token from the kubelet: signed by
 the cluster, for the audience `agent-identity-lab-issuer`, short-lived, and bound
@@ -9,7 +9,7 @@ The issuer checks the token offline against the cluster's public signing keys
 (its JWKS, copied into a ConfigMap at deploy time), so the issuer pod needs no
 Kubernetes API token, no RBAC and no route to the API server. The cost: a token
 stays good until it expires even if its pod is deleted, because only the API
-server's TokenReview knows that (see DECISIONS D29).
+server's TokenReview knows that (see DECISIONS D33).
 """
 
 import json

@@ -83,21 +83,52 @@ Collected during Session 2.
 - **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
 - **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.
 - **Heartbeat or log-volume check** for the audit log, since `audit_unavailable` leaves no line.
-- **Rules for Falco output**: Falco's JSON events from the D30 rules, as Sigma rules beside the audit-log ones.
+- **Rules for Falco output**: Falco's JSON events from the D34 rules, as Sigma rules beside the audit-log ones.
 - **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
 
 ## From the Kubernetes deployment (D28)
-- Done Dec 6: Helm chart (D31), per-agent identity (D29), Falco rules (D30). Follow-ups below.
+- Done Dec 6: Helm chart (D35), per-agent identity (D33), Falco rules (D34). Follow-ups below.
 - **Cilium identity-aware or DNS-aware policies**, so network access doesn't rest on a pod label anyone in the namespace can set; or an admission rule that only the lab's own workloads may carry the `agents` label.
 - **Audit log on a PersistentVolume** (or shipped off the pod), so it outlives the tool server pod.
 - **Run the kind steps on a normal machine** and record the result; so far only the cloud sandbox, with workarounds, has run them.
 - **Pin the Cilium images by digest** in the README install command.
 - **Threat model section for the cluster** (plan 2C4).
 
-## From phase 2 (D29 to D31)
-- **Who may run as an agent**: an admission rule that only the lab's own Jobs may use `lab-researcher` and `lab-writer`, or SPIFFE/SPIRE workload identity (not approved yet). Today anyone who can create pods in the namespace can (D29).
+## From the SSP practice package (D29)
+- **Kubernetes STIG or CIS benchmark results** for the kind cluster (plan 3C2, kube-bench or OpenSCAP; a new tool, needs approval), attached to the package.
+- **Full baseline coverage**: list the rest of the Moderate baseline with a one-line status each (most inherited or not applicable for a lab), after checking the baseline against SP 800-53B.
+- **OSCAL export** of the SSP and POA&M, if a federal reader asks for machine-readable files.
+- **POA&M as a spreadsheet** in the FedRAMP template's column order, if wanted. The CSV opens in Excel already.
+- **Check the diagram arrows against the NetworkPolicies** in a test, as the ports table is checked against the manifests.
+- **Two stale lines in the standard**: IFC-1 says scan finding F1 is in NEXT.md and UCH-3 says F2 is; both were fixed (`reports/red-team-report.md`, F1 to F3). The SSP narratives already say fixed.
+## From Identity Lab v2, session 1 (D29)
+- **Assertion replay check** on `jti`, if Entra documents one for federated assertions (not checked).
+- **Assertions with several audiences**: PyJWT accepts an `aud` list that contains the expected value; check what Entra does and match it.
+- **Generic error reasons to callers** (`invalid_client` only) while keeping the detailed reason in the audit log, if the teaching value stops being worth the issuer-trust leak.
+- **Compare with a real Entra token** once Andrew approves a lab-only tenant (plan session 6), then drop the "simulated" label where it holds.
+
+## From Identity Lab v2, session 2 (D30)
+- **THREAT_MODEL.md and the standard**: add the shared-blueprint risk and the agent identity checks (AID controls) once the HTTP demo exists.
+- **Audit the blueprint**: log `xms_par_app_azp` on tool server audit lines, as Microsoft advises for resource servers.
+
+## From Identity Lab v2, session 3 (D31)
+- **Replay page scenario** for the Entra demo, built from its audit log like the others (D17).
+- **Run the LangGraph agents over Entra tokens** instead of the demo's direct calls: a token source in `agents/client.py` that does the two-step.
+- **Mark GOV-1 and GOV-4 in `docs/standard/controls.csv`** with the inventory and the retirement test as evidence, then re-render the mapping.
+- **Reload the inventory without a restart**, together with the Cedar reload already listed (GOV-4).
+
+## From Identity Lab v2, session 4 (D32)
+- **Audit lines for card checks** (tool `agent_card:<partner>`), then a Sigma rule on `changed_since_approval` and `unknown_signing_key`, and a replay page scenario.
+- **An A2A message exchange with the partner**, so the researcher actually hands work over after the card check; then the injected-description case runs end to end in `entra.demo`.
+- **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
+- **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
+- **Floats and nulls in the canonical form** if a real partner card needs them (full RFC 8785 number formatting).
+
+## From phase 2 (D33 to D35)
+- **Who may run as an agent**: an admission rule that only the lab's own Jobs may use `lab-researcher` and `lab-writer`, or SPIFFE/SPIRE workload identity (not approved yet). Today anyone who can create pods in the namespace can (D33).
 - **TokenReview instead of the offline check**, if the issuer may get a narrowly scoped API token: it would refuse tokens of deleted pods. Weigh against D28's "no pod holds an API token".
 - **Researcher to writer handoff without the operator**: a small handoff service or queue in the cluster, so `helm test` can pass the researcher's real ids instead of a value.
 - **Chart supply chain (plan 2A1, rest), needs Andrew's OK**: chart-testing lint and install on kind in CI, cosign signing, Trivy scans of the chart and image, publishing to GHCR as an OCI artifact with an SBOM.
 - **Falco on the smoke test's attacks** too (a pod reading another agent's token, DNS exfiltration), and a Falco rule for writes under `/audit` by anything but the tool server.
 - **Lab tokens signed by the cluster** (plan 15b's "cluster-issued OIDC tokens"): have the tool server accept the projected tokens directly and retire the simulated issuer inside the cluster.
+

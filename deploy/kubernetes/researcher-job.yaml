@@ -1,4 +1,4 @@
-# The researcher on its own pod and ServiceAccount (D29). It prints a
+# The researcher on its own pod and ServiceAccount (D33). It prints a
 # "handoff: id,id" line that the writer Job is started with (writer-job.yaml).
 apiVersion: batch/v1
 kind: Job

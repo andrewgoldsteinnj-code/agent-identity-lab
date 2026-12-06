@@ -5,7 +5,7 @@ AGENT_SCOPES: dict[str, list[str]] = {
     "writer": ["tools:publish"],
 }
 
-# On Kubernetes (D29): which ServiceAccount, in the lab namespace, speaks for which agent.
+# On Kubernetes (D33): which ServiceAccount, in the lab namespace, speaks for which agent.
 AGENT_SERVICE_ACCOUNTS: dict[str, str] = {
     "lab-researcher": "researcher",
     "lab-writer": "writer",

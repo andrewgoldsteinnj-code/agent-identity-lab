@@ -9,7 +9,7 @@ Binds to 127.0.0.1 by default. Run with: python -m issuer.server
 
 On Kubernetes, pass --cluster-jwks and --cluster-issuer: then /token also needs
 `Authorization: Bearer <the pod's projected ServiceAccount token>`, and the agent
-in the body must be the one that ServiceAccount maps to (issuer/cluster.py, D29).
+in the body must be the one that ServiceAccount maps to (issuer/cluster.py, D33).
 """
 
 import argparse
@@ -19,8 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from issuer.agents import AGENT_SCOPES
 from issuer.cluster import (DEFAULT_CLUSTER_AUDIENCE, DEFAULT_NAMESPACE, AuthError, ClusterTrust,
                             NotALabAgent, load_jwks)
+from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER, TOKEN_TTL_SECONDS, Issuer
 from toolserver.auth import token_from_header
-from issuer.issuer import DEFAULT_ISSUER, TOKEN_TTL_SECONDS, Issuer
 
 JWKS_PATH = "/.well-known/jwks.json"
 DISCOVERY_PATH = "/.well-known/openid-configuration"
@@ -111,6 +111,9 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8001)
     parser.add_argument("--issuer-url", default=DEFAULT_ISSUER)
+    parser.add_argument("--audience", default=DEFAULT_AUDIENCE,
+                        help="token aud; api://AzureADTokenExchange makes upstream tokens "
+                             "for the simulated Entra exchange")
     parser.add_argument("--cluster-jwks", default=None,
                         help="file with the Kubernetes cluster's JWKS; turns on caller checks")
     parser.add_argument("--cluster-issuer", default=None,
@@ -125,8 +128,8 @@ def main() -> None:
             parser.error("--cluster-jwks and --cluster-issuer go together")
         cluster = ClusterTrust(jwks=load_jwks(args.cluster_jwks), issuer=args.cluster_issuer,
                                audience=args.cluster_audience, namespace=args.cluster_namespace)
-    server = make_server(Issuer(issuer_url=args.issuer_url), host=args.host, port=args.port,
-                         cluster=cluster)
+    server = make_server(Issuer(issuer_url=args.issuer_url, audience=args.audience),
+                         host=args.host, port=args.port, cluster=cluster)
     mode = f"callers checked against {args.cluster_issuer}" if cluster else "no caller checks"
     print(f"{LAB_NOTE}\nListening on http://{args.host}:{args.port} (iss={args.issuer_url}; {mode})")
     try:

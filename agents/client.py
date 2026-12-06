@@ -33,7 +33,7 @@ class LabClient:
                  clock: Callable[[], float] = time.time, identity_token_file: str | None = None):
         self.agent = agent
         # On Kubernetes: the pod's projected ServiceAccount token, sent to the issuer as
-        # proof of who is asking (D29). Read fresh each time; the kubelet rotates it.
+        # proof of who is asking (D33). Read fresh each time; the kubelet rotates it.
         self._identity_token_file = identity_token_file
         self._issuer_url = issuer_url.rstrip("/")
         self._toolserver_url = toolserver_url.rstrip("/")

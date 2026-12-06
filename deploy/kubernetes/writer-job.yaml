@@ -1,4 +1,4 @@
-# The writer on its own pod and ServiceAccount (D29). __HANDOFF__ is replaced
+# The writer on its own pod and ServiceAccount (D33). __HANDOFF__ is replaced
 # with the researcher's "handoff:" ids when the Job is created (scripts/k8s_smoke.sh);
 # the writer drops anything that is not a plain doc id.
 apiVersion: batch/v1

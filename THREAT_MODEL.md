@@ -299,7 +299,7 @@ No test covers any of these. Each one is a known gap, not a hidden one.
   issuer (simulated OIDC) can get a token for any lab agent by naming it
   (`issuer/server.py`, `/token`). So the audit log's `agent` means "the identity
   the token named", not "the process that made the call". On Kubernetes this is
-  narrowed (D29): the issuer mints only for the agent whose pod's projected
+  narrowed (D33): the issuer mints only for the agent whose pod's projected
   ServiceAccount token it is shown. What remains there is that anyone who can
   create pods in the lab namespace can run one as `lab-writer`, and a token stays
   good for up to 10 minutes after its pod is gone (the issuer checks offline,

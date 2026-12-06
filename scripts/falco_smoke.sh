@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sets off each Falco rule in deploy/falco/agent-identity-lab-rules.yaml on the
 # local kind cluster and checks that Falco reported it, and that the normal
-# researcher Job sets off none of them (DECISIONS D30). Lab use only.
+# researcher Job sets off none of them (DECISIONS D34). Lab use only.
 #
 # Needs: the lab deployed (scripts/k8s_smoke.sh) and Falco installed with the
 # lab's rules (README, "Runtime detection with Falco").

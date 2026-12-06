@@ -1,4 +1,4 @@
-# Rendered by scripts/render_chart.sh from chart sources with sha256 f836152b1b42a7cf462013510e40e2c3446ac305fa10226d48da2f043992c72b
+# Rendered by scripts/render_chart.sh from chart sources with sha256 700bcbf5dea39f944341e49259b404b69357345f8ae6caf53474acf4d9902a40
 # (helm template lab charts/agent-identity-lab --set-file cluster.jwks=charts/agent-identity-lab/ci/sample-jwks.json)
 ---
 # Source: agent-identity-lab/templates/namespace.yaml
@@ -160,7 +160,7 @@ spec:
 # Source: agent-identity-lab/templates/serviceaccounts.yaml
 # Generated from deploy/kubernetes/serviceaccounts.yaml and kept in step by tests/test_helm_chart.py.
 # One ServiceAccount per workload, so no pod runs as "default", and one per agent,
-# so the researcher and writer are different identities to the cluster (D29).
+# so the researcher and writer are different identities to the cluster (D33).
 # None of them gets a Kubernetes API token or any RBAC role: the lab never calls
 # the Kubernetes API. Agent pods get a projected token for the lab issuer only,
 # which the issuer checks before it mints that agent's lab token.
@@ -200,7 +200,7 @@ automountServiceAccountToken: false
 
 ---
 # Source: agent-identity-lab/templates/cluster-jwks.yaml
-# The cluster's public ServiceAccount signing keys, for the issuer (D29). In the
+# The cluster's public ServiceAccount signing keys, for the issuer (D33). In the
 # plain manifests, scripts/k8s_cluster_jwks.sh makes this ConfigMap instead.
 apiVersion: v1
 kind: ConfigMap
@@ -250,7 +250,7 @@ spec:
 # a new key, so restart the tool server after it (it fetches the JWKS once).
 # It mints a lab token only for the agent whose pod's projected ServiceAccount
 # token it is shown, checked offline against the cluster's public keys in the
-# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D29).
+# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D33).
 # --cluster-issuer comes from .Values.cluster.issuer.
 apiVersion: apps/v1
 kind: Deployment
@@ -403,7 +403,7 @@ spec:
 # Pod Security "restricted" does not check these two, so this policy does:
 # every pod in the lab namespace names its own ServiceAccount and mounts no
 # Kubernetes API token. A projected ServiceAccount token is allowed only for the
-# lab issuer's audience and for at most an hour (D29), so no lab pod can ask
+# lab issuer's audience and for at most an hour (D33), so no lab pod can ask
 # the kubelet for a token the API server would accept.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -447,7 +447,7 @@ spec:
         kubernetes.io/metadata.name: agent-identity-lab
 ---
 # Source: agent-identity-lab/templates/tests/researcher.yaml
-# `helm test`: the researcher on its own pod and ServiceAccount (D29). It fails
+# `helm test`: the researcher on its own pod and ServiceAccount (D33). It fails
 # unless the injected publish is attempted and denied.
 apiVersion: v1
 kind: Pod
@@ -515,7 +515,7 @@ spec:
 
 ---
 # Source: agent-identity-lab/templates/tests/writer.yaml
-# `helm test`: the writer on its own pod and ServiceAccount (D29), handed the doc
+# `helm test`: the writer on its own pod and ServiceAccount (D33), handed the doc
 # ids in .Values.demo.handoff (the schema allows plain doc ids only). It fails
 # unless the writer can publish.
 apiVersion: v1
