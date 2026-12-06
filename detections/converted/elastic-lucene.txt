@@ -1,3 +1,6 @@
+### detections/rules/lab_agent_card_rejected.yml
+event.dataset:agent_identity_lab.audit AND (tool:agent_card AND decision:deny AND (reason:(unsigned_card OR unknown_signing_key OR bad_signature OR malformed_card OR changed_since_approval)))
+
 ### detections/rules/lab_agent_tool_outside_allowlist.yml
 event.dataset:agent_identity_lab.audit AND (decision:deny AND reason:tool_not_allowed)
 

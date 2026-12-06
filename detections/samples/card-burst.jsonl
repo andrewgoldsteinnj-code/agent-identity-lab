@@ -1,0 +1,4 @@
+{"time": "2026-12-06T22:17:37.469528+00:00", "agent": "partner", "tool": "agent_card", "decision": "deny", "reason": "bad_signature"}
+{"time": "2026-12-06T22:17:37.971763+00:00", "agent": "partner", "tool": "agent_card", "decision": "deny", "reason": "unsigned_card"}
+{"time": "2026-12-06T22:17:38.474874+00:00", "agent": "partner", "tool": "agent_card", "decision": "deny", "reason": "changed_since_approval"}
+{"time": "2026-12-06T22:17:38.976795+00:00", "agent": "partner", "tool": "agent_card", "decision": "deny", "reason": "unknown_signing_key"}

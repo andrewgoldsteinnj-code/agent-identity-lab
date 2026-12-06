@@ -8,6 +8,9 @@ partner itself changing the card after approval (a rug pull).
 
 Neither says the card's text is safe. Card text is data for the model, and
 the tool server's allowlist still decides what any agent may call.
+
+`audited_check` is the one the lab uses: it writes one audit line per check,
+in the tool server's format, and refuses the card if the line can't be written.
 """
 
 import hashlib
@@ -16,9 +19,12 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+from toolserver.audit import AuditLog
+
 from agentcards.card import CardRejected, canonical_bytes, verify_card
 
 WELL_KNOWN_PATH = "/.well-known/agent-card.json"
+CARD_TOOL = "agent_card"  # the audit line's `tool` value for a card check (D33)
 MAX_CARD_BYTES = 32 * 1024
 _NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # lab-local only
 
@@ -65,3 +71,24 @@ def fetch_card(base_url: str, timeout: float = 5) -> dict:
     if not isinstance(card, dict):
         raise CardRejected("malformed_card", "card must be a JSON object")
     return card
+
+
+def audited_check(base_url: str, pin: CardPin, audit: AuditLog, timeout: float = 5) -> dict:
+    """Fetch and check a partner's card, logging one line: agent is the partner, tool is CARD_TOOL.
+
+    Fails closed: if the line can't be written, the card is refused as audit_unavailable.
+    """
+    try:
+        card = check_card(fetch_card(base_url, timeout=timeout), pin)
+    except CardRejected as exc:
+        _log(audit, pin.partner, "deny", exc.reason)
+        raise
+    _log(audit, pin.partner, "allow", "allowed")
+    return card
+
+
+def _log(audit: AuditLog, partner: str, decision: str, reason: str) -> None:
+    try:
+        audit.record(partner, CARD_TOOL, decision, reason)
+    except Exception as exc:
+        raise CardRejected("audit_unavailable") from exc

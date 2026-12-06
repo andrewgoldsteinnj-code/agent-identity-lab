@@ -1,6 +1,6 @@
 # Sigma detections for the lab's audit log (plan 3B1, first part)
 
-Eight Sigma rules that turn the tool server's audit log into alerts for the
+Nine Sigma rules that turn the tool server's audit log into alerts for the
 attacks in the red team plan. Each rule is tested on real audit logs from the
 lab: it must fire on its attack and stay quiet on clean traffic.
 
@@ -22,6 +22,7 @@ The log has one JSON line per tool call: `time`, `agent`, `tool`, `decision`, `r
 | `lab_invalid_request` | the server refused a malformed or oversized body | low | case 13 | LLM10; ATLAS AML.T0029 |
 | `lab_tool_call_denied` | any deny (informational, base event for the next rule) | informational | all of the above | |
 | `lab_agent_deny_burst` | the same agent is denied 3 or more times in 5 minutes (Sigma correlation) | high | an agent working through several injected instructions | LLM01, LLM06; ATLAS AML.T0053 |
+| `lab_agent_card_rejected` | a partner's A2A Agent Card fails its check (unsigned, unknown key, bad signature, malformed, or changed since approval) | high | poisoned agent cards, D32 and D33 | Agentic ASI04, ASI07; ATLAS AML.T0010, AML.T0109 |
 
 OWASP ids are the LLM Top 10 2025 and Agentic Top 10 2026 ids the attack cases
 already use (reports/red-team-plan.md). MITRE ATLAS ids and names were checked
@@ -30,7 +31,7 @@ repo) on Dec 6, 2026. The rules carry no ATT&CK tags.
 
 ## Sample logs
 
-`detections/samples/` holds 20 audit logs. Each is what the tool server wrote
+`detections/samples/` holds 27 audit logs. Twenty are what the tool server wrote
 while one scenario ran on a fresh local lab:
 
 - `benign`: researcher searches and reads, writer publishes, over both HTTP and MCP. No rule may fire.
@@ -39,6 +40,7 @@ while one scenario ran on a fresh local lab:
 - `burst-four-cases`: four cases in one corpus, so one agent is denied four times in a row.
 - `forged-token`, `f1-oversized-tool-name`, `f2-newline-tool-name`: direct requests to `/call`.
 - `rt02-minted-writer-token`: RT-02. No rule fires, on purpose (see the limits).
+- `card-*` (7 logs): agent card checks written by `agentcards.client.audited_check`, not the tool server. An approved card, four refusals, an outage (only the informational rule fires), and `card-burst`, where one partner's card is refused four ways in a row and the burst rule fires too.
 
 Make them again with `python -m detections.samples`.
 

@@ -1,3 +1,6 @@
+### detections/rules/lab_agent_card_rejected.yml
+sourcetype="agent_identity_lab:audit" tool="agent_card" decision="deny" (reason IN ("unsigned_card", "unknown_signing_key", "bad_signature", "malformed_card", "changed_since_approval")) | table agent,reason
+
 ### detections/rules/lab_agent_tool_outside_allowlist.yml
 sourcetype="agent_identity_lab:audit" decision="deny" reason="tool_not_allowed" | table agent,tool
 
