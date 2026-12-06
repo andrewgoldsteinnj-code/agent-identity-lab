@@ -234,3 +234,10 @@
 - Tests written first and committed red (cd33ba0), then green: 23 new tests in `tests/test_agent_cards.py`, including the spec's canonical example, any edit breaking the signature, `alg` pinning, the four cases, an unknown signer whose `jku` server sees zero requests, and malformed card documents.
 - 631 tests pass locally.
 
+### 2026-12-06: Identity Lab v2, session 4b: audit lines and a Sigma rule for card checks (D33)
+- `agentcards.client.audited_check`: one audit line per card check (`tool` `agent_card`, `agent` the partner), fail closed.
+- `detections/rules/lab_agent_card_rejected.yml`, converted for Splunk, Elastic and Sentinel with the same sigma-cli versions as before (`sigma check` passed).
+- Seven card samples in `detections/samples/` (approved, four refusals, an outage, and a four-refusal burst), made by `python -m detections.samples`.
+- Card reasons added to the replay page's reason text.
+- Tests written first and committed red (fd5c232), then green: 15 new tests. 646 tests pass locally.
+

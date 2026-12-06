@@ -1,0 +1,35 @@
+title: Lab Partner Agent Card Rejected
+id: 4fdc4d5c-f597-42a8-aa60-718189cfcbcb
+status: experimental
+description: |
+  A partner agent's A2A Agent Card failed its check: unsigned, signed by a key
+  nobody approved, signature broken by an edit, not a valid card, or changed
+  since its owner approved it (a rug pull). The card is refused before any
+  agent reads it, so this alert means someone tampered with the card or the
+  partner changed it without a new review. Outages (card_unavailable) are left out.
+  OWASP Agentic ASI04, ASI07 (2026). MITRE ATLAS AML.T0010 (AI Supply Chain
+  Compromise), AML.T0109 (AI Supply Chain Rug Pull).
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    tool: agent_card
+    decision: deny
+    reason:
+      - unsigned_card
+      - unknown_signing_key
+      - bad_signature
+      - malformed_card
+      - changed_since_approval
+  condition: selection
+fields:
+  - agent
+  - reason
+falsepositives:
+  - A partner rotating its signing key or publishing a new card version before the owner re-approves it
+level: high

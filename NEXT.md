@@ -119,7 +119,8 @@ Collected during Session 2.
 - **Reload the inventory without a restart**, together with the Cedar reload already listed (GOV-4).
 
 ## From Identity Lab v2, session 4 (D32)
-- **Audit lines for card checks** (tool `agent_card:<partner>`), then a Sigma rule on `changed_since_approval` and `unknown_signing_key`, and a replay page scenario.
+- **A replay page scenario for card checks** (the audit lines exist since D33).
+- **Check the ATLAS ids against the replacement for the deprecated atlas-data v5.6.0 file**, and ASI04 and ASI07 against the OWASP Agentic document itself.
 - **An A2A message exchange with the partner**, so the researcher actually hands work over after the card check; then the injected-description case runs end to end in `entra.demo`.
 - **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
 - **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
