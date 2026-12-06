@@ -68,5 +68,5 @@ Collected during Session 2.
 
 ## From the red team plan (plan 1A1)
 - **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
-- **Fix RT-01** (poisoned title published through the writer): track that a draft came from untrusted text and refuse to publish it as-is.
+- **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.

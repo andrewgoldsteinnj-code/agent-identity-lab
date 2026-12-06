@@ -128,6 +128,11 @@
 - Two open findings with reproducers in `tests/test_red_team_findings.py` (D21): RT-01, a poisoned document title is published by the writer (new); RT-02, any caller can mint a writer token (already a known limit).
 - GitHub Actions is blocked by an account billing issue, so CI did not run. Checks were run locally instead (see the PR).
 
+### 2026-12-06: Fix RT-01 (red team finding)
+- The researcher now hands the writer only checked doc ids, never document text (`handoff_ids`, D22). The RT-01 test was turned around first and committed red (import error), then green.
+- Mutation check: going back to passing titles failed 7 tests.
+- CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
