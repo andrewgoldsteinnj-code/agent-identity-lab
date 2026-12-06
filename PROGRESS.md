@@ -221,3 +221,16 @@
 ### 2026-12-06: local run of the shared AppSec pipeline on main
 - All four stages run locally with the pinned tools (appsec-pipeline@48f21b9) because GitHub Actions can't start jobs on the account right now. gitleaks: no leaks in 58 commits. OSV: no findings in `requirements-lock.txt`. SBOM built.
 - Semgrep blocked on 2 ERROR `unverified-jwt-decode` findings in `entra/sim.py`. Both are routing reads before a full signature check (a forged-assertion test proves the check), so they get a reasoned `# nosemgrep`. Rescan: 0 findings. 796 tests pass.
+### 2026-12-06: Identity Lab v2, session 3: agent inventory and HTTP demo (D31)
+- `inventory/agents.yaml` and `entra/inventory.py`; the sim tenant and the tool server profile are built from it.
+- `python -m entra.demo`: issuer, sim and tool server on free ports, the two-step for each agent, tool calls, and two attacks. All seven steps end as expected.
+- `issuer/server.py --audience`.
+- Tests written first and committed red (8e75392), then green: 23 new tests in `tests/test_entra_inventory.py` and `tests/test_entra_demo.py`, including inventory against Cedar, a retired agent refused at the sim and at the tool server, and the demo end to end.
+
+### 2026-12-06: Identity Lab v2, session 4: poisoned agent cards (D32)
+- A2A spec signing rules checked against the spec source on GitHub (1.0.0, commit 33e0c1a).
+- `agentcards/card.py` (canonical form, ES256 detached JWS sign and verify), `agentcards/client.py` (fetch from the well-known path, approve, pin check), `agentcards/server.py` (sample partner serving its card).
+- `attacks/agent_cards/`: the approved card and three poisoned versions, with a README table of expected results.
+- Tests written first and committed red (cd33ba0), then green: 23 new tests in `tests/test_agent_cards.py`, including the spec's canonical example, any edit breaking the signature, `alg` pinning, the four cases, an unknown signer whose `jku` server sees zero requests, and malformed card documents.
+- 631 tests pass locally.
+

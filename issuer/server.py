@@ -13,7 +13,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from issuer.agents import AGENT_SCOPES
-from issuer.issuer import DEFAULT_ISSUER, TOKEN_TTL_SECONDS, Issuer
+from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER, TOKEN_TTL_SECONDS, Issuer
 
 JWKS_PATH = "/.well-known/jwks.json"
 DISCOVERY_PATH = "/.well-known/openid-configuration"
@@ -91,9 +91,13 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8001)
     parser.add_argument("--issuer-url", default=DEFAULT_ISSUER)
+    parser.add_argument("--audience", default=DEFAULT_AUDIENCE,
+                        help="token aud; api://AzureADTokenExchange makes upstream tokens "
+                             "for the simulated Entra exchange")
     args = parser.parse_args()
 
-    server = make_server(Issuer(issuer_url=args.issuer_url), host=args.host, port=args.port)
+    server = make_server(Issuer(issuer_url=args.issuer_url, audience=args.audience),
+                         host=args.host, port=args.port)
     print(f"{LAB_NOTE}\nListening on http://{args.host}:{args.port} (iss={args.issuer_url})")
     try:
         server.serve_forever()

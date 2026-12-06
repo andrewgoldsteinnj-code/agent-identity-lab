@@ -127,6 +127,9 @@ class Directory:
     def app(self, app_id) -> Application | None:
         return self._apps.get(app_id) if isinstance(app_id, str) else None
 
+    def apps(self) -> list[Application]:
+        return list(self._apps.values())
+
     def resource_for(self, name: str) -> Application | None:
         """An app that exposes roles, found by identifier URI or app id."""
         for app in self._apps.values():
