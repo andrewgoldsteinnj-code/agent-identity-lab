@@ -111,3 +111,10 @@ Collected during Session 2.
 - **Mark GOV-1 and GOV-4 in `docs/standard/controls.csv`** with the inventory and the retirement test as evidence, then re-render the mapping.
 - **Reload the inventory without a restart**, together with the Cedar reload already listed (GOV-4).
 
+## From Identity Lab v2, session 4 (D32)
+- **Audit lines for card checks** (tool `agent_card:<partner>`), then a Sigma rule on `changed_since_approval` and `unknown_signing_key`, and a replay page scenario.
+- **An A2A message exchange with the partner**, so the researcher actually hands work over after the card check; then the injected-description case runs end to end in `entra.demo`.
+- **Treat card text as data in the stand-in** (a mitigation demo), the same idea as the handoff fix for RT-01 (D22).
+- **Red team plan entry** for poisoned agent cards, mapped to OWASP Agentic and LLM IDs after checking them against the OWASP pages.
+- **Floats and nulls in the canonical form** if a real partner card needs them (full RFC 8785 number formatting).
+

@@ -277,6 +277,15 @@ two-step for each agent, calls tools, and tries two attacks (a pod asking for
 another agent's identity, and the exchange token sent straight to the tool
 server). It exits 0 only if every step ends as expected (DECISIONS D29 to D31).
 
+**Poisoned agent cards.** `agentcards/` signs and checks A2A Agent Cards as
+the A2A 1.0 spec describes (RFC 8785 canonical form, detached ES256 JWS). Before
+an agent talks to a partner, the partner's card must be signed by a pinned
+key and match the card a person approved. `attacks/agent_cards/` holds the
+cases: an injection in an approved card (accepted, and the fooled agent's
+`publish` is still denied by the tool server), a swapped endpoint (bad
+signature), a rug pull re-signed by the partner's real key (changed since
+approval), and an unknown signer whose `jku` is never fetched (DECISIONS D32).
+
 ## Known limits
 
 This is a lab, not a product. What it doesn't do yet:
@@ -329,6 +338,10 @@ This is a lab, not a product. What it doesn't do yet:
   reasons tell a caller whether an issuer is trusted. The layout of the
   Agent ID exchange token (T1) is the lab's own, since Microsoft documents
   what Entra checks about it but not its contents (DECISIONS D29, D30).
+- **Agent card checks cover the card, not the conversation.** The lab checks a
+  partner's card before use. There is no A2A message exchange with the partner
+  yet, the card's text is not filtered, and the canonical form supports only
+  the JSON subset the lab's cards use (no floats or nulls) (DECISIONS D32).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.
