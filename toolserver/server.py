@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from issuer.issuer import DEFAULT_AUDIENCE, DEFAULT_ISSUER
-from toolserver.audit import AuditLog
+from toolserver.audit import AuditLog, clip
 from toolserver.gate import AUDIT_UNAVAILABLE, CallDenied, authorize_call
 from toolserver.tools import ToolError, Tools
 
@@ -168,8 +168,17 @@ def fetch_jwks(url: str, attempts: int = 30, delay: float = 1.0) -> dict:
     raise RuntimeError(f"could not fetch JWKS from {url}: {last}")
 
 
+def _console(value) -> str:
+    """Scan finding F2: one console line per decision. Control characters and
+    non-ASCII are escaped (as in JSON) and the value is capped, so a caller-chosen
+    tool name can't print a forged line or hide one with terminal codes."""
+    if value is None or value == "":
+        return "-"
+    return json.dumps(clip(value if isinstance(value, str) else repr(value)))[1:-1]
+
+
 def print_decision(agent, tool, decision, reason) -> None:
-    print(f"{agent or '-'} {tool or '-'} {decision.upper()} {reason}", flush=True)
+    print(f"{_console(agent)} {_console(tool)} {decision.upper()} {reason}", flush=True)
 
 
 def main() -> None:

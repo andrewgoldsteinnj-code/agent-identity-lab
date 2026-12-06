@@ -139,6 +139,26 @@
 - `tests/test_promptfoo_config.py` (10 tests) keeps the config in step with `attacks/cases/` and runs the provider and assertions under pytest.
 - Dependabot watches the npm lockfile. `npm audit` advisories in Promptfoo's transitive packages are listed in SECURITY.md.
 - Not in CI yet (Actions billing; NEXT.md). F1 to F3 are on another branch and get Promptfoo tests once fixed.
+### 2026-12-06: Red team report (plan 1A2)
+- `reports/red-team-report.md`: RT-01 (fixed, with a residual), RT-02 (accepted risk in the lab, with the real-deployment fix), and the scan's F1 to F3 (Low, open, with planned fixes), each with severity and basis.
+- Corrected two claims: RT-01 was already a known gap in THREAT_MODEL.md, not a new discovery; and THREAT_MODEL's entry now reflects the fix.
+
+### 2026-12-06: Scan findings F1, F2 fixed; server enforces doc ids
+- F1: caller-chosen values in the audit log are cut to 128 characters. F2: the console line escapes control characters and is capped. The server refuses corpus files whose id is outside `DOC_ID_PATTERN` (D23).
+- Tests written first and committed red (8f72a63, collection error), then green: 306 pass locally. Mutation checks: undoing the cap failed 3 tests, the escaping 4, the id check 5.
+- Correction: F3 had been fixed on Dec 5 (67b485a), but THREAT_MODEL, NEXT and the red team report still listed it as open. All three now say fixed. SPEC's Audit log box is ticked.
+### 2026-12-06: Sigma detection rules (plan 3B1, first part)
+- `detections/rules/`: 8 Sigma rules (7 single-event, 1 correlation) for the red team's attacks, from the tool server's audit log.
+- `detections/samples/`: 20 audit logs from real lab runs (benign traffic, the demo, the 13 attack cases, a burst, a forged token, F1, F2, RT-02). `python -m detections.samples` makes them again.
+- `tests/test_detections.py`: every rule fires on exactly its expected samples and none fires on benign traffic; the samples are rebuilt on a fresh lab and compared. Mutation checks: a too-broad regex failed 16 tests, a raised burst threshold failed 2.
+- `scripts/convert_sigma.sh`: `sigma check` plus conversion to Splunk, Elastic (ES|QL, Lucene) and Sentinel (KQL), output in `detections/converted/`. sigma-cli ran from scratch venvs, not as a lab dependency (D23).
+- Not run in a live SIEM yet. CI is blocked by the GitHub billing issue; checks ran locally.
+### 2026-12-06: Lab on Kubernetes (plan 2C1, 2C2; Phase 2 start)
+- `deploy/kubernetes/`: namespace with Pod Security "restricted", a ValidatingAdmissionPolicy, one ServiceAccount per workload with no API token and no RBAC, default-deny NetworkPolicies, issuer and tool server Deployments, and the demo as a Job. No Secrets (D23).
+- `scripts/k8s_smoke.sh` runs the demo in the cluster and tries to break each guardrail. On kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5: 22 of 22 checks pass. Removing the default-deny and tool server ingress policies made it fail 3 checks.
+- kindnet was tried first and did not enforce NetworkPolicy in the sandbox (kernel without nfqueue); the smoke test caught it. The kind config now turns kindnet off for Cilium.
+- `tests/test_k8s_manifests.py`: 17 static checks, plain text like the hygiene tests. Breaking three manifests on purpose failed 3 of them. Full suite: 308 pass.
+- CI is blocked by the GitHub billing issue; checks were run locally.
 
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
@@ -150,12 +170,17 @@
 - The publish outbox lives in memory and goes away when the tool server stops.
 - Lab services talk plain HTTP on the compose network. The base image is pinned by tag, not digest.
 - The audit log is a local append-only file. It is not tamper-proof, and nothing rotates it.
+- On Kubernetes both agents share one pod and ServiceAccount, NetworkPolicy tells pods apart by label, and the audit log lives on an emptyDir (D23).
 
 ### 2026-12-05: v0.1 gate review
 - `RELEASE_NOTES.md` lists what v0.1 holds and checks each Phase 0 measure with evidence. All met except two that are Andrew's: making the repo public, and the explain-it test.
 - Security review of the PR #16 diff (Claude Code's built-in review): no findings at confidence 8 of 10 or above. The plan's claude-security whole-repo scan could not run in this session.
 - CI green on 46f97c8 (test, secret-scan, dependency-scan, sast). 281 tests pass locally.
 - CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
+
+### 2026-12-06: shared AppSec pipeline (D23)
+- CI's three scan jobs replaced by one call to appsec-pipeline at 48f21b9. Old gates, their 35 tests and the SAST lockfiles removed; `test_repo_hygiene.py` now checks the pinned call and its inputs.
+- Dry run of the pipeline on this branch with the real pinned tools (local stand-in for the runner): gitleaks no leaks, OSV no findings in `requirements-lock.txt`, Semgrep 0 findings. Not yet run on GitHub: Actions is blocked by an account billing message.
 
 ## Next (proposed, not yet approved)
 - v0.1 tagged on main (f348f5c, the PR #20 merge; same code as 4f98844) on Dec 6 with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.

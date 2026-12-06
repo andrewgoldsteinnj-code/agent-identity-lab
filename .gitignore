@@ -10,3 +10,4 @@ __pycache__/
 # Promptfoo stage (redteam/promptfoo)
 node_modules/
 .promptfoo/
+!detections/samples/*.jsonl

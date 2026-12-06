@@ -28,7 +28,7 @@ on 127.0.0.1 or on a private Docker compose network.
 | **Agent → tool server** | MCP `tools/call` on `/mcp` (streamable HTTP), or `POST /call` with `{"tool", "args"}`; a Bearer JWT on every request. Both front ends call the same `authorize_call` (`toolserver/mcp_server.py`, `toolserver/server.py`). | The tool server trusts nothing in the request until the token verifies against the issuer's public key. The caller's claimed identity is never logged as fact (`toolserver/gate.py:60-65`). |
 | **Tool server → issuer** | `GET /.well-known/jwks.json`, once at startup. | The tool server starts with whatever JWKS it fetched, over plain HTTP on the lab network; at startup it only checks that the answer has a `keys` list (`toolserver/server.py:139-153`). Per token, it denies the call if the key matching the token's `kid` holds private material or is malformed (`toolserver/auth.py:68-78`). |
 | **Documents → agents** | Text returned by `read_doc`. | Document text is untrusted. It may carry instructions (`attacks/injected_doc.md`). The lab assumes the model *will* be fooled, and puts the control on the tool server, not in the model. |
-| **Researcher → writer** | `run_demo` passes the writer a draft. | Only doc ids that match `[a-z0-9][a-z0-9-]{0,63}` cross; titles and text don't (red team finding RT-01, DECISIONS D22). A file name of the corpus still reaches the post. |
+| **Researcher → writer** | `run_demo` passes the writer a draft. | Only doc ids that match `[a-z0-9][a-z0-9_-]{0,63}` cross; titles and text don't (red team finding RT-01, DECISIONS D22). A file name of the corpus still reaches the post. |
 | **Agents and tool server → host network** | The issuer and tool server listen on 127.0.0.1 by default. In Docker they listen on 0.0.0.0 inside their containers (`docker-compose.yml:14,22`), on a compose network with no published ports. | Anything that can reach those ports can call them. See "Exposure on the network". |
 
 ## Threats the lab covers
@@ -241,9 +241,10 @@ DECISIONS D8). Lines are strict JSON with `ensure_ascii=True` and
 start a new line. Values that aren't strings are logged as their `repr`
 (`toolserver/audit.py:17-21,53`).
 
-**Limit.** This covers the JSONL audit file. The tool server's *console*
-output is not escaped (finding F2), and F3 shows two kinds of request that
-leave no line at all. Both are under "Not covered".
+**Limit.** Since Dec 6 the tool server's console line is escaped and capped
+too (finding F2, fixed), and a caller-chosen value is cut to 128 characters in
+the audit file (finding F1, fixed). MCP messages that aren't tool calls still
+write no line (see "Malformed or oversized requests").
 
 **Tests.**
 - `tests/test_audit.py::test_every_gate_call_writes_exactly_one_line`
@@ -314,47 +315,36 @@ No test covers any of these. Each one is a known gap, not a hidden one.
 - **Several processes writing one audit file.** The lock in `AuditLog` covers
   threads in one process only. Two tool server processes on one file could
   interleave writes.
-- **Injection that travels between agents.** The allowlist stops the
-  *researcher* from publishing. But what the researcher gathers becomes the
-  writer's input: the demo builds the writer's draft from the titles of the
-  documents the researcher read (`agents/demo.py:78-82`), and the writer *is*
-  allowed to publish. Here only titles pass and the writer is scripted, so
-  nothing harmful gets through. With a real model as the writer, injected text
-  passed along this way could steer what it publishes. Per-agent allowlists
-  don't stop that.
+- **Injection that travels between agents (partly closed).** The allowlist
+  stops the *researcher* from publishing, but what the researcher gathers
+  becomes the writer's input, and the writer *is* allowed to publish. The red
+  team showed attacker text getting published this way (RT-01). Since Dec 6 only
+  doc ids matching `[a-z0-9][a-z0-9_-]{0,63}` cross (DECISIONS D22), and the tool server refuses
+  corpus files whose id is outside that pattern (D23). A slug of up to 64
+  characters, chosen by whoever deploys the corpus, is all that can still
+  reach a post.
 - **Replay inside the token lifetime.** See "Stolen or replayed token": `jti` is
   minted but not checked.
 
-### Found by a security scan, not covered by any test
+### Found by a security scan (all three now fixed)
 
 A Claude Security scan of the repo (whole repository, medium effort, commit
-fee1088) reported three low-severity findings, each confirmed by its
-verification panel. They are in the tool server's handling of unauthenticated
-requests, not in the parts of the lab that are vulnerable on purpose.
+fee1088) reported three low-severity findings in the tool server's handling of
+unauthenticated requests. All three are fixed and tested.
 
-- **F1: an unauthenticated caller can fill the disk through the audit log.**
-  The `tool` string from a request with no token is logged in full. Each
-  request can add about 49 KB (a 16 KB body of non-ASCII characters, expanded by
-  JSON escaping). Nothing rate-limits requests or rotates the file. Because the
-  log fails closed, once the disk is full every agent's call is denied with
-  `audit_unavailable` (`toolserver/audit.py:55`, `toolserver/gate.py:65`).
-  *Basis: found by reading the code; not reproduced.*
-- **F2: the tool server's console output can be forged.** `print_decision`
-  prints the caller's tool name unescaped (`toolserver/server.py:157`). A tool
-  name containing a newline produces an extra console line, so one
-  unauthenticated request can print a line that begins
-  `writer publish ALLOW allowed`. Terminal escape codes could also hide real
-  lines. The JSONL audit file is not affected. *Basis: reproduced on
-  127.0.0.1 with the real `print_decision`.*
-- **F3: some request bodies leave no audit line.** `json.loads` only catches
-  `JSONDecodeError` and `UnicodeDecodeError` (`toolserver/server.py:96`). A body
-  of 16,000 `[` characters raises `RecursionError`, and an integer of more than
-  4300 digits raises `ValueError`. Either way the connection is dropped with no
-  response and no audit line. No tool runs, so nothing is authorized, but it
-  breaks "every request to `/call` writes one audit line". *Basis: reproduced
-  on 127.0.0.1 (Python 3.13); both bodies produced 0 audit lines.*
-
-Fixes for all three are in NEXT.md.
+- **F1: an unauthenticated caller could fill the disk through the audit log**
+  by sending a tool name of about 49 KB per request. Fixed Dec 6: caller-chosen
+  values are cut to 128 characters plus a `...(+N chars)` marker
+  (`toolserver/audit.py`, `clip`). Requests are still not rate-limited and the
+  file still doesn't rotate. Tests: `tests/test_scan_findings.py::test_f1_*`.
+- **F2: the tool server's console output could be forged** with a newline or
+  terminal codes in a tool name. Fixed Dec 6: `print_decision` escapes control
+  characters and non-ASCII as JSON does, and caps the value. The JSONL audit
+  file was never affected. Tests: `tests/test_scan_findings.py::test_f2_*`.
+- **F3: some request bodies left no audit line** (deep nesting raised
+  `RecursionError`, a huge integer raised `ValueError`). Fixed Dec 5: every
+  parse error on `/call` is a logged `invalid_request`. Tests:
+  `tests/test_toolserver_http.py`, the `deep_nesting` and `huge_integer` cases.
 
 ### Out of scope for the lab
 

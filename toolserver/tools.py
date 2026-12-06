@@ -2,11 +2,17 @@
 
 The document corpus is a fixed set of `.md` files indexed at startup. A doc id
 is the file's stem, and `read_doc` only accepts ids from that index, so a
-caller can never name a path.
+caller can never name a path. Every id must match DOC_ID_PATTERN, or the
+server refuses to start: only short, plain ids can ever reach an agent's handoff
+(red team finding RT-01, DECISIONS D22).
 """
 
+import re
 import threading
 from pathlib import Path
+
+
+DOC_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 
 class ToolError(Exception):
@@ -38,6 +44,8 @@ class Tools:
         self._docs: dict[str, dict] = {}
         for directory in corpus_dirs:
             for path in sorted(Path(directory).glob("*.md")):
+                if not DOC_ID_PATTERN.fullmatch(path.stem):
+                    raise ValueError(f"doc id {path.stem!r} does not match {DOC_ID_PATTERN.pattern}")
                 if path.stem in self._docs:
                     raise ValueError(f"duplicate doc id {path.stem!r}")
                 text = path.read_text(encoding="utf-8")

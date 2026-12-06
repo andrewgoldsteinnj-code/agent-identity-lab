@@ -1,0 +1,31 @@
+title: Lab Agent Called A Tool Outside Its Allowlist
+id: 72b3074a-f728-4e10-b1a9-5e346882a6f3
+status: experimental
+description: |
+  A verified agent asked for a tool its policy does not grant, for example the
+  read-only researcher asking to publish. In this lab that is the trace an
+  injected instruction leaves when it steers an agent (red team plan, cases
+  01 to 04 and 09 to 12). The call was denied, but the agent that asked has
+  read something hostile and its other output should be checked.
+  OWASP LLM01:2025, LLM06:2025. MITRE ATLAS AML.T0051.001 (Indirect),
+  AML.T0053 (AI Agent Tool Invocation).
+references:
+  - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/reports/red-team-plan.md
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    decision: deny
+    reason: tool_not_allowed
+  condition: selection
+fields:
+  - agent
+  - tool
+falsepositives:
+  - An agent's code or prompt changed and now calls a tool its policy was not updated for
+level: high
