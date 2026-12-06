@@ -1,0 +1,74 @@
+# Falco runtime rules for the Agent Identity Lab on Kubernetes (DECISIONS D30).
+# Lab use only. They watch the lab namespace and nothing else, and they stand on
+# their own: no macro from Falco's default rules is needed.
+#
+# The NetworkPolicies and admission policy already block what these rules look
+# for. The rules are the second line: they say that something in a lab pod tried,
+# which the blocks alone don't tell anyone. scripts/falco_smoke.sh sets off each one.
+#
+# MITRE ATT&CK technique IDs were checked on attack.mitre.org on Dec 6, 2026.
+
+- macro: lab_container
+  condition: (container.id != host and k8s.ns.name = "agent-identity-lab")
+
+- macro: lab_spawned_process
+  condition: (evt.type in (execve, execveat))
+
+- macro: lab_open_read
+  condition: (evt.type in (open, openat, openat2) and evt.is_open_read = true and fd.typechar = f)
+
+- macro: lab_outbound_connect
+  condition: (evt.type = connect and fd.typechar in (4, 6) and fd.sip != "0.0.0.0")
+
+- list: lab_shells
+  items: [sh, bash, dash, ash, zsh, ksh, busybox]
+
+# The runtime opens these mount points while it starts a container; opening the
+# folder reads no token, so they don't count as a read.
+- list: lab_secret_mount_dirs
+  items: [/var/run/secrets/lab/identity, /var/run/secrets/lab/identity/]
+
+# Ports the lab's own traffic uses: issuer 8001, tool server MCP 8003, DNS 53.
+- list: lab_allowed_ports
+  items: [8001, 8003, 53]
+
+- rule: Shell started in a lab pod
+  desc: >
+    A shell ran inside a lab container. Every lab container runs one Python
+    process and nothing else, so a shell means someone exec'd in or a process
+    was made to start one.
+  condition: lab_spawned_process and lab_container and proc.name in (lab_shells)
+  output: >
+    Shell in lab pod (pod=%k8s.pod.name ns=%k8s.ns.name container=%container.name
+    proc=%proc.name cmdline=%proc.cmdline parent=%proc.pname user_uid=%user.uid)
+  priority: WARNING
+  tags: [agent_identity_lab, container, shell, mitre_execution, T1059.004]
+
+- rule: Lab pod credential read by an unexpected process
+  desc: >
+    A file under /var/run/secrets was opened in a lab container by anything other
+    than the agent process (PID 1) reading its own projected identity token. Lab
+    pods mount no Kubernetes API token, so a read under kubernetes.io/ is always
+    unexpected.
+  condition: >
+    lab_open_read and lab_container and fd.name startswith /var/run/secrets/
+    and not fd.name in (lab_secret_mount_dirs)
+    and not (fd.name startswith /var/run/secrets/lab/identity/
+             and proc.vpid = 1 and proc.cmdline contains "agents.demo")
+  output: >
+    Credential read in lab pod (pod=%k8s.pod.name ns=%k8s.ns.name file=%fd.name
+    proc=%proc.name vpid=%proc.vpid cmdline=%proc.cmdline)
+  priority: CRITICAL
+  tags: [agent_identity_lab, container, credential_access, mitre_credential_access, T1528]
+
+- rule: Unexpected outbound connection from a lab pod
+  desc: >
+    A lab container tried to connect to a port the lab never uses. The
+    NetworkPolicies drop the packets, but the attempt still shows here, for
+    example a fooled agent trying to send data out.
+  condition: lab_outbound_connect and lab_container and not fd.sport in (lab_allowed_ports)
+  output: >
+    Unexpected egress from lab pod (pod=%k8s.pod.name ns=%k8s.ns.name
+    connection=%fd.name proc=%proc.name cmdline=%proc.cmdline)
+  priority: WARNING
+  tags: [agent_identity_lab, container, network, mitre_exfiltration, T1048]

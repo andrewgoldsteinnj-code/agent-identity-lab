@@ -1,0 +1,21 @@
+# Values for the falcosecurity/falco Helm chart (tested with chart 9.2.2, Falco
+# 0.45.2) on the lab's kind cluster. Lab use only (DECISIONS D30). Install with:
+#   helm install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
+#     -f deploy/falco/values.yaml \
+#     --set-file 'customRules.agent-identity-lab-rules\.yaml=deploy/falco/agent-identity-lab-rules.yaml'
+driver:
+  # Falco's own CO-RE eBPF probe: no kernel module, nothing built on the node.
+  kind: modern_ebpf
+tty: true
+falcoctl:
+  # No rule downloads at run time. The default rules come with the image, and the
+  # lab's rules come from this repo.
+  artifact:
+    install:
+      enabled: false
+    follow:
+      enabled: false
+falco:
+  json_output: true
+  json_include_output_property: true
+  json_include_tags_property: true
