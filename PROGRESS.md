@@ -137,6 +137,12 @@
 - `reports/red-team-report.md`: RT-01 (fixed, with a residual), RT-02 (accepted risk in the lab, with the real-deployment fix), and the scan's F1 to F3 (Low, open, with planned fixes), each with severity and basis.
 - Corrected two claims: RT-01 was already a known gap in THREAT_MODEL.md, not a new discovery; and THREAT_MODEL's entry now reflects the fix.
 
+### 2026-12-06: Scan findings F1, F2 fixed; server enforces doc ids
+- F1: caller-chosen values in the audit log are cut to 128 characters. F2: the console line escapes control characters and is capped. The server refuses corpus files whose id is outside `DOC_ID_PATTERN` (D23).
+- Tests written first and committed red (8f72a63, collection error), then green: 306 pass locally. Mutation checks: undoing the cap failed 3 tests, the escaping 4, the id check 5.
+- Correction: F3 had been fixed on Dec 5 (67b485a), but THREAT_MODEL, NEXT and the red team report still listed it as open. All three now say fixed. SPEC's Audit log box is ticked.
+- CI is blocked by the GitHub billing issue; checks were run locally.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.

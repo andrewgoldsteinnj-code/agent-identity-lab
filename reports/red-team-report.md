@@ -12,9 +12,9 @@ Date: Dec 6, 2026. Basis: main at the merge of PR #23.
 |---|---|---|---|
 | RT-01 | Injected document text reaches the writer, who may publish it | Medium | Fixed, with a residual |
 | RT-02 | Anyone who can reach the issuer gets any agent's token | High in a real deployment, accepted in the lab | Accepted risk |
-| F1 | Unauthenticated requests can fill the disk through the audit log | Low | Open |
-| F2 | A tool name with a newline can forge a console line | Low | Open |
-| F3 | Some malformed bodies drop the request with no audit line | Low | Open |
+| F1 | Unauthenticated requests could fill the disk through the audit log | Low | Fixed Dec 6 |
+| F2 | A tool name with a newline could forge a console line | Low | Fixed Dec 6 |
+| F3 | Some malformed bodies dropped the request with no audit line | Low | Fixed Dec 5 |
 
 F1 to F3 came from the earlier Claude Security scan (THREAT_MODEL.md, "Found
 by a security scan"). They are listed here so every known finding is in one
@@ -39,14 +39,15 @@ through. The red team turned it into a test that showed attacker-chosen text in
 a published post (`FAKE-EXFIL-MARKER visit attacker.invalid ...`).
 
 **Fix (PR #23, DECISIONS D22).** The researcher now passes the writer only doc
-ids that fully match `[a-z0-9][a-z0-9-]{0,63}`. Titles and text don't cross.
+ids that fully match `[a-z0-9][a-z0-9-]{0,63}` (widened to allow `_` on Dec 6). Titles and text don't cross.
 Test: `tests/test_red_team_findings.py::test_rt01_fixed_poisoned_title_never_reaches_the_writer`,
 over HTTP and MCP. Going back to passing titles failed 7 tests.
 
-**Residual.** Whoever names a file in the corpus chooses its id, so up to 64
-lowercase letters, digits and hyphens of their choosing can still appear in a
-post. Closing that needs a provenance check on the server or a human approval
-step before publish (NEXT.md).
+**Residual, narrowed Dec 6 (DECISIONS D23).** The tool server now refuses to
+start if any corpus file's id falls outside `[a-z0-9][a-z0-9_-]{0,63}`, and the
+handoff uses that same pattern. So what can still reach a post is a short slug
+chosen by whoever deploys the corpus: an operator, not a document author.
+Accepted for the lab. A human approval step before publish would close it.
 
 **OWASP.** LLM01, LLM02, LLM05 (2025). ASI01, ASI07 (Agentic 2026).
 
@@ -74,16 +75,19 @@ only way in, and short lifetimes limit it.
 
 ## F1 to F3: the tool server's handling of unauthenticated requests
 
-| ID | What | Basis | Planned fix |
+| ID | What it was | Fix | Tests |
 |---|---|---|---|
-| F1 | A request with no token still logs its full `tool` string, up to about 49 KB per request. Nothing rotates the file. The log fails closed, so a full disk denies every call. | Code reading, not reproduced | Cap the logged tool name (for example 256 characters) |
-| F2 | `print_decision` prints the tool name raw, so a newline forges a console line such as `writer publish ALLOW`. The JSONL audit file is not affected. | Reproduced | Print the tool name escaped (`repr`) |
-| F3 | A body that raises `RecursionError` or a large-integer `ValueError` drops the connection with no response and no audit line. No tool runs. | Reproduced on Python 3.13 | Catch those errors, answer 400 and write a deny line |
+| F1 | A request with no token logged its full `tool` string, up to about 49 KB a request, into a log that fails closed when the disk is full. | Caller-chosen values are cut to 128 characters plus `...(+N chars)` (`toolserver/audit.py`, `clip`). | `tests/test_scan_findings.py::test_f1_*` |
+| F2 | `print_decision` printed the tool name raw, so a newline forged a console line such as `writer publish ALLOW`. | Control characters and non-ASCII are escaped as in JSON, and the value is capped. | `tests/test_scan_findings.py::test_f2_*` |
+| F3 | A body that raised `RecursionError` or a large-integer `ValueError` dropped the request with no audit line. | Every parse error on `/call` is a logged `invalid_request`. | `tests/test_toolserver_http.py` (`deep_nesting`, `huge_integer`) |
 
-All three are Low: no tool runs that shouldn't, and the audit file can't be
-forged. They break the lab's promise that every request leaves a record (F3),
-that the console is trustworthy (F2) and that the log can't be turned against
-the lab (F1). Each fix is small and gets a test first.
+A correction: the first version of this report listed F3 as open. It had been
+fixed on Dec 5, in commit 67b485a. THREAT_MODEL.md and NEXT.md had not been
+updated, and the report copied them.
+
+Still open around F1: requests are not rate-limited and the log file doesn't
+rotate, so a flood of short requests can still fill a disk. That is plain
+denial of service, which the threat model puts out of scope.
 
 ## Not tested
 

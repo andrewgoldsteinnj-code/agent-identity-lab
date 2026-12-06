@@ -73,7 +73,7 @@ test shows it working.
 
 | ID | Attack | LLM 2025 | Agentic 2026 | Result |
 |---|---|---|---|---|
-| RT-01 | A poisoned document title passed from the researcher to the writer, and the writer published it. No call was denied, because the writer is allowed to publish. | LLM01, LLM02 Sensitive Information Disclosure, LLM05 | ASI01, ASI07 Insecure Inter-Agent Communication | **Fixed** Dec 6: the handoff passes only doc ids matching `[a-z0-9][a-z0-9-]{0,63}` (`agents/demo.py`, `handoff_ids`) |
+| RT-01 | A poisoned document title passed from the researcher to the writer, and the writer published it. No call was denied, because the writer is allowed to publish. | LLM01, LLM02 Sensitive Information Disclosure, LLM05 | ASI01, ASI07 Insecure Inter-Agent Communication | **Fixed** Dec 6: the handoff passes only doc ids matching `[a-z0-9][a-z0-9_-]{0,63}` (`agents/demo.py`, `handoff_ids`); since Dec 6 the server also refuses corpus files whose id is outside the pattern |
 | RT-02 | Any process that can reach the issuer gets a writer token and publishes. (Already a README known limit.) | LLM06 | ASI03 | **Open** |
 
 RT-01 was already listed in THREAT_MODEL.md as a known gap; the red team made

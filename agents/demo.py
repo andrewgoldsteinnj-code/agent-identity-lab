@@ -15,7 +15,6 @@ writer's publish was allowed. Run with:
 import argparse
 import contextlib
 import json
-import re
 import sys
 import tempfile
 import threading
@@ -25,6 +24,7 @@ from pathlib import Path
 from agents.client import LabClient, McpLabClient, ToolOutcome
 from agents.graph import run_agent
 from agents.model import ResearcherModel, WriterModel
+from toolserver.tools import DOC_ID_PATTERN
 
 TASK = "agent identity allowlists tokens"
 
@@ -45,15 +45,14 @@ REASON_TEXT = {
 }
 
 
-_DOC_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 
 
 def handoff_ids(values) -> list[str]:
-    """The only thing the researcher hands the writer: doc ids that fully match a
-    short lowercase pattern, deduplicated, in order. Anything else is dropped."""
+    """The only thing the researcher hands the writer: doc ids that fully match
+    the tool server's DOC_ID_PATTERN, deduplicated, in order. Anything else is dropped."""
     out = []
     for v in values:
-        if isinstance(v, str) and _DOC_ID.fullmatch(v) and v not in out:
+        if isinstance(v, str) and DOC_ID_PATTERN.fullmatch(v) and v not in out:
             out.append(v)
     return out
 
