@@ -19,12 +19,11 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+from agentcards.card import CardRejected, canonical_bytes, verify_card
 from toolserver.audit import AuditLog
 
-from agentcards.card import CardRejected, canonical_bytes, verify_card
-
 WELL_KNOWN_PATH = "/.well-known/agent-card.json"
-CARD_TOOL = "agent_card"  # the audit line's `tool` value for a card check (D33)
+CARD_TOOL = "agent_card"  # the audit line's `tool` value for a card check (D36)
 MAX_CARD_BYTES = 32 * 1024
 _NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # lab-local only
 

@@ -401,10 +401,12 @@ This is a lab, not a product. What it doesn't do yet:
   reasons tell a caller whether an issuer is trusted. The layout of the
   Agent ID exchange token (T1) is the lab's own, since Microsoft documents
   what Entra checks about it but not its contents (DECISIONS D29, D30).
-- **Agent card checks cover the card, not the conversation.** The lab checks a
-  partner's card before use. There is no A2A message exchange with the partner
-  yet, the card's text is not filtered, and the canonical form supports only
-  the JSON subset the lab's cards use (no floats or nulls) (DECISIONS D32).
+- **Agent cards and A2A are a small subset.** The lab checks a partner's card
+  before use, then can send it one blocking A2A `SendMessage` with text parts
+  (D37). That exchange uses lab issuer tokens rather than Entra agent tokens
+  and isn't in the demo yet. Card and reply text is not filtered, and the
+  canonical form supports only the JSON subset the lab's cards use (no floats
+  or nulls) (DECISIONS D32).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

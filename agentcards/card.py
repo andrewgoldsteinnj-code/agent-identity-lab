@@ -25,7 +25,7 @@ _EC = ECAlgorithm(ECAlgorithm.SHA256)
 _MAX_INT = 2**53
 
 
-# Every reason a card check can end with. Each one is also an audit reason (D33).
+# Every reason a card check can end with. Each one is also an audit reason (D36).
 CARD_REASONS = ("unsigned_card", "unknown_signing_key", "bad_signature", "malformed_card",
                 "changed_since_approval", "card_unavailable", "audit_unavailable")
 

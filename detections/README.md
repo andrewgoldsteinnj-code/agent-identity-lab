@@ -22,7 +22,7 @@ The log has one JSON line per tool call: `time`, `agent`, `tool`, `decision`, `r
 | `lab_invalid_request` | the server refused a malformed or oversized body | low | case 13 | LLM10; ATLAS AML.T0029 |
 | `lab_tool_call_denied` | any deny (informational, base event for the next rule) | informational | all of the above | |
 | `lab_agent_deny_burst` | the same agent is denied 3 or more times in 5 minutes (Sigma correlation) | high | an agent working through several injected instructions | LLM01, LLM06; ATLAS AML.T0053 |
-| `lab_agent_card_rejected` | a partner's A2A Agent Card fails its check (unsigned, unknown key, bad signature, malformed, or changed since approval) | high | poisoned agent cards, D32 and D33 | Agentic ASI04, ASI07; ATLAS AML.T0010, AML.T0109 |
+| `lab_agent_card_rejected` | a partner's A2A Agent Card fails its check (unsigned, unknown key, bad signature, malformed, or changed since approval) | high | poisoned agent cards, D32 and D36 | Agentic ASI04, ASI07; ATLAS AML.T0010, AML.T0109 |
 
 OWASP ids are the LLM Top 10 2025 and Agentic Top 10 2026 ids the attack cases
 already use (reports/red-team-plan.md). MITRE ATLAS ids and names were checked

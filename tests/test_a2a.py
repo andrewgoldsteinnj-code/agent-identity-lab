@@ -1,6 +1,6 @@
-"""A2A message exchange with the sample partner agent (Identity Lab v2 session 5, D34).
+"""A2A message exchange with the sample partner agent (Identity Lab v2 session 5, D37).
 
-The researcher checks the partner's card (D32, D33), then sends an A2A 1.0
+The researcher checks the partner's card (D32, D36), then sends an A2A 1.0
 JSON-RPC `SendMessage` to the endpoint in that checked card, with a token whose
 audience is the partner. The partner's reply is data: if it carries an
 injection, the scripted stand-in falls for it and the tool server still denies.
@@ -113,7 +113,7 @@ def test_request_follows_the_a2a_1_0_jsonrpc_binding(partner, partner_issuer):
     def reply(text):
         return "ok"
 
-    url, card, _ = partner(reply=reply)
+    _, card, _ = partner(reply=reply)
     req = urllib.request.Request(
         jsonrpc_endpoint(card), method="POST",
         data=json.dumps({"jsonrpc": "2.0", "id": 7, "method": "SendMessage", "params": {

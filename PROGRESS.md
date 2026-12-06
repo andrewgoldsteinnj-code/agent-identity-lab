@@ -241,10 +241,16 @@
 - Helm chart (D35): `charts/agent-identity-lab/` with a values schema and `helm test`. Installed on the cluster, and `helm test` passed. A wrong cluster issuer made it fail. `tests/test_helm_chart.py` checks the committed render matches the chart and the plain manifests.
 - New tests: `test_cluster_identity.py` (22), `test_falco_rules.py` (9), `test_helm_chart.py` (27), 9 more in `test_k8s_manifests.py`.
 - Not done, needs Andrew's OK: cosign, Trivy, chart-testing, GHCR publishing. Sandbox-only workarounds as in D28, plus a Falco memory-lock shim (D34). Not yet run on a normal machine.
-### 2026-12-06: Identity Lab v2, session 4b: audit lines and a Sigma rule for card checks (D33)
+### 2026-12-06: Identity Lab v2, session 4b: audit lines and a Sigma rule for card checks (D36)
 - `agentcards.client.audited_check`: one audit line per card check (`tool` `agent_card`, `agent` the partner), fail closed.
 - `detections/rules/lab_agent_card_rejected.yml`, converted for Splunk, Elastic and Sentinel with the same sigma-cli versions as before (`sigma check` passed).
 - Seven card samples in `detections/samples/` (approved, four refusals, an outage, and a four-refusal burst), made by `python -m detections.samples`.
 - Card reasons added to the replay page's reason text.
-- Tests written first and committed red (fd5c232), then green: 15 new tests. 646 tests pass locally.
+- Tests written first and committed red (7833a2d), then green: 15 new tests. 646 tests pass locally.
+
+### 2026-12-06: Identity Lab v2, session 5: A2A message exchange with the partner (D37)
+- Re-cloned the new public repo before starting (main 2f25ad6).
+- `agentcards/a2a.py`: `jsonrpc_endpoint` (JSON-RPC 1.0 interface on loopback only), `send_message` (A2A 1.0 `SendMessage`), and a sample partner server that serves its card and answers with a token check on its own audience and caller list.
+- Tests written first and committed red (878bd5f), then green: 19 new tests in `tests/test_a2a.py`, including tokens refused across the partner and tool server audiences, the version header, bad replies, and an injected reply whose `publish` the tool server denies.
+- 941 tests pass locally.
 
