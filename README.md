@@ -122,24 +122,69 @@ kind load docker-image agent-identity-lab:dev --name agent-identity-lab
 scripts/k8s_smoke.sh
 ```
 
-`scripts/k8s_smoke.sh` deploys `deploy/kubernetes/`, runs the demo as a Job,
-and then tries to break the guardrails. It exits 0 only if every check passes:
+`scripts/k8s_smoke.sh` copies the cluster's public token-signing keys into a
+ConfigMap (`scripts/k8s_cluster_jwks.sh`), deploys `deploy/kubernetes/`, runs
+the researcher and then the writer as separate Jobs, and then tries to break the
+guardrails. It exits 0 only if every check passes:
 
 | Guardrail | What the smoke test tries |
 |---|---|
+| Per-agent identity (D29) | the researcher's pod asks the issuer for a writer token (refused, `agent_mismatch`); the tool server's ServiceAccount asks for one (refused); a pod with no projected token asks (refused) |
 | Pod Security "restricted" on the namespace | a privileged pod is rejected |
-| ValidatingAdmissionPolicy (built in, CEL) | a pod that mounts a Kubernetes API token, or runs as the `default` ServiceAccount, is rejected |
-| One ServiceAccount per workload, no API token, no RBAC | no token file in the issuer or tool server pods; no Secrets in the namespace |
+| ValidatingAdmissionPolicy (built in, CEL) | a pod that mounts a Kubernetes API token, runs as the `default` ServiceAccount, or projects a token for the Kubernetes API or for longer than an hour, is rejected |
+| One ServiceAccount per workload and per agent, no API token, no RBAC | no token file in the issuer or tool server pods; no Secrets in the namespace |
 | Default-deny NetworkPolicies | an agent pod can reach the issuer and the MCP port, but not `/call`, the Kubernetes API or the internet; an unlabelled pod, and a pod in another namespace, reach nothing |
 
 Each "blocked" result is compared with a control pod that has no policies, so a
 broken probe can't pass as a block. To remove everything:
 `kind delete cluster --name agent-identity-lab`.
 
-The manifests are plain YAML applied with `kubectl apply -k`; a Helm chart is
-the next step (NEXT.md). The demo still runs both agents in one pod (D11), so
-both share the `lab-agents` ServiceAccount, and lab tokens still come from the
-simulated OIDC issuer, not from Kubernetes (DECISIONS D28).
+**Per-agent identity.** The researcher and writer each run in their own pod
+under their own ServiceAccount (`lab-researcher`, `lab-writer`). Each pod gets
+a projected ServiceAccount token from the kubelet: signed by the cluster, for
+the audience `agent-identity-lab-issuer` only (the Kubernetes API won't accept
+it), bound to the pod, and good for 10 minutes. The agent shows it to the
+issuer, which checks it offline against the cluster's public keys and mints a
+lab token only for the agent that ServiceAccount stands for (DECISIONS D29).
+Lab tokens are still signed by the simulated OIDC issuer; what changed is that,
+in the cluster, the issuer now knows who is asking. The researcher prints a
+`handoff:` line of doc ids, and the writer's Job is started with them.
+
+#### Helm chart
+
+`charts/agent-identity-lab/` installs the same objects as `deploy/kubernetes/`
+(a test checks they match), with a values schema that refuses unknown keys, a
+bad handoff or a token lifetime over an hour, and `helm test` running the
+researcher and the writer as test pods (DECISIONS D31):
+
+```bash
+helm install lab charts/agent-identity-lab --set-file cluster.jwks=<(kubectl get --raw /openid/v1/jwks) --wait
+helm test lab
+kubectl -n agent-identity-lab logs lab-test-researcher   # and lab-test-writer
+```
+
+The release lives in the `default` namespace and the lab's objects in
+`agent-identity-lab`, because the chart makes the namespace itself (with its
+Pod Security labels). After an upgrade that restarts the issuer, restart the
+tool server too (`kubectl -n agent-identity-lab rollout restart deploy/toolserver`):
+it fetches the issuer's keys once at startup. The chart is not signed or
+published yet; cosign, Trivy and chart-testing wait for approval (NEXT.md).
+
+#### Runtime detection with Falco
+
+`deploy/falco/agent-identity-lab-rules.yaml` holds three Falco rules scoped to
+the lab namespace: a shell started in a lab pod, a credential file read by
+anything but the agent reading its own token, and an outbound connection to a
+port the lab doesn't use (DECISIONS D30). Install Falco with them, then set
+each one off:
+
+```bash
+helm repo add falcosecurity https://falcosecurity.github.io/charts
+helm install falco falcosecurity/falco --version 9.2.2 -n falco --create-namespace \
+  -f deploy/falco/values.yaml \
+  --set-file 'customRules.agent-identity-lab-rules\.yaml=deploy/falco/agent-identity-lab-rules.yaml'
+scripts/falco_smoke.sh
+```
 
 ### Tests
 
@@ -278,9 +323,16 @@ This is a lab, not a product. What it doesn't do yet:
 - **Kubernetes is a local kind deployment, checked in a cloud sandbox.** It
   ran there only with two sandbox-only workarounds (old cgroup v1 kernel,
   missing kernel capability) that are not in the repo, so it has not yet been
-  run as committed on a normal machine. Agents in the cluster are told apart
-  by pod labels: anyone who can create pods in the namespace can label one as
-  an agent and get its network access. The audit log lives on an `emptyDir`
+  run as committed on a normal machine. Network access for agents rests on a
+  pod label, and an agent's identity on its ServiceAccount: anyone who can
+  create pods in the namespace can run a pod as `lab-writer` and get a writer
+  token. The issuer checks cluster tokens offline, so a token stays good for
+  up to 10 minutes after its pod is deleted, and the `cluster-jwks` ConfigMap
+  must be refreshed if the cluster's signing key changes (D29).
+- **Falco rules have only run in the sandbox**, on Falco 0.45.2 with its
+  modern eBPF probe, and only against the attacks in `scripts/falco_smoke.sh`.
+  Falco there needed a sandbox-only shim for a memory-lock limit (D30). The
+  rules don't feed the Sigma rules or a SIEM yet. The audit log lives on an `emptyDir`
   and goes away with the tool server pod. kind's default network plugin did
   not enforce NetworkPolicy in testing, so the kind config turns it off for
   Cilium (DECISIONS D28).

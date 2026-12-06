@@ -1,0 +1,25 @@
+# Values for the Agent Identity Lab chart (DECISIONS D31). Lab use only.
+# values.schema.json checks every value; unknown keys are refused.
+
+image:
+  # The lab image, built and loaded into kind (README, "On Kubernetes").
+  repository: agent-identity-lab
+  tag: dev
+  pullPolicy: Never
+
+cluster:
+  # The cluster's ServiceAccount token issuer (`iss`). kind's default is below;
+  # check yours with: kubectl get --raw /.well-known/openid-configuration
+  issuer: https://kubernetes.default.svc.cluster.local
+  # The cluster's public signing keys, from: kubectl get --raw /openid/v1/jwks
+  # Pass with --set-file cluster.jwks=<file>. Required: the issuer won't start without it.
+  jwks: ""
+
+identityToken:
+  # Lifetime of each agent pod's projected token for the issuer. 600 s is the
+  # kubelet's minimum; the issuer and the admission policy refuse over 3600 s.
+  expirationSeconds: 600
+
+demo:
+  # Doc ids `helm test` hands the writer, as the researcher would (D29).
+  handoff: short-lived-tokens

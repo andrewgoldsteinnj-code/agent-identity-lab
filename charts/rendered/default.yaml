@@ -1,0 +1,584 @@
+# Rendered by scripts/render_chart.sh from chart sources with sha256 f836152b1b42a7cf462013510e40e2c3446ac305fa10226d48da2f043992c72b
+# (helm template lab charts/agent-identity-lab --set-file cluster.jwks=charts/agent-identity-lab/ci/sample-jwks.json)
+---
+# Source: agent-identity-lab/templates/namespace.yaml
+# Generated from deploy/kubernetes/namespace.yaml and kept in step by tests/test_helm_chart.py.
+# Pod Security Admission "restricted" for every pod in the lab's namespace.
+# enforce rejects a non-compliant pod; audit and warn report it too.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-identity-lab
+  labels:
+    app.kubernetes.io/name: agent-identity-lab
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+# Generated from deploy/kubernetes/networkpolicies.yaml and kept in step by tests/test_helm_chart.py.
+# Default deny, then open only the paths the lab uses:
+#   agents     -> issuer:8001, toolserver:8003, DNS
+#   toolserver -> issuer:8001 (JWKS), DNS
+#   issuer     -> nothing
+# No pod may reach the internet, the Kubernetes API or the tool server's /call port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: agent-identity-lab
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-egress
+  namespace: agent-identity-lab
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: ["agents", "toolserver"]
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: issuer-ingress
+  namespace: agent-identity-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: issuer
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: ["agents", "toolserver"]
+      ports:
+        - protocol: TCP
+          port: 8001
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolserver-ingress
+  namespace: agent-identity-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: toolserver
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: agents
+      ports:
+        - protocol: TCP
+          port: 8003
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: toolserver-egress
+  namespace: agent-identity-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: toolserver
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: issuer
+      ports:
+        - protocol: TCP
+          port: 8001
+
+---
+# Source: agent-identity-lab/templates/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agents-egress
+  namespace: agent-identity-lab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: agents
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: issuer
+      ports:
+        - protocol: TCP
+          port: 8001
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: toolserver
+      ports:
+        - protocol: TCP
+          port: 8003
+
+---
+# Source: agent-identity-lab/templates/serviceaccounts.yaml
+# Generated from deploy/kubernetes/serviceaccounts.yaml and kept in step by tests/test_helm_chart.py.
+# One ServiceAccount per workload, so no pod runs as "default", and one per agent,
+# so the researcher and writer are different identities to the cluster (D29).
+# None of them gets a Kubernetes API token or any RBAC role: the lab never calls
+# the Kubernetes API. Agent pods get a projected token for the lab issuer only,
+# which the issuer checks before it mints that agent's lab token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lab-issuer
+  namespace: agent-identity-lab
+automountServiceAccountToken: false
+
+---
+# Source: agent-identity-lab/templates/serviceaccounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lab-toolserver
+  namespace: agent-identity-lab
+automountServiceAccountToken: false
+
+---
+# Source: agent-identity-lab/templates/serviceaccounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lab-researcher
+  namespace: agent-identity-lab
+automountServiceAccountToken: false
+
+---
+# Source: agent-identity-lab/templates/serviceaccounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lab-writer
+  namespace: agent-identity-lab
+automountServiceAccountToken: false
+
+---
+# Source: agent-identity-lab/templates/cluster-jwks.yaml
+# The cluster's public ServiceAccount signing keys, for the issuer (D29). In the
+# plain manifests, scripts/k8s_cluster_jwks.sh makes this ConfigMap instead.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-jwks
+  namespace: agent-identity-lab
+data:
+  jwks.json: "{\n \"keys\": [\n  {\n   \"kty\": \"RSA\",\n   \"key_ops\": [\n    \"verify\"\n   ],\n   \"n\": \"pwldrk2siWJaww9UN3mNslhHFufaGjdTfoYslTGDJoBpRplmwCNIZahZQ1cGB8xFqqRCDCNPOO0HCqChUr5gAjyp8gYTAODdgxNT_llh-vDzeAyq6nVfhBBPSYr291zyTG2PZiPMxnCOQyHI1PT8mvq5ioxNVNJv7t5Os8pQ454TyMkv362KYxmvIx0CyUxoaG5r3BUHPyLtpgORs3rpMQ_Kxh195YrhAVvcNqbi78-__MRAYqGHvIn_BhDYFuPEzikQ5-TZSyvevPypcNUVCtW8rUZUTj4fpIKK6ZXglPsLOM54Zh_CYToA2yyz_lOYn6rpHq6yHKBy2CSs-wNviw\",\n   \"e\": \"AQAB\",\n   \"kid\": \"sample-not-a-real-cluster-key\",\n   \"use\": \"sig\",\n   \"alg\": \"RS256\"\n  }\n ]\n}"
+
+---
+# Source: agent-identity-lab/templates/issuer.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: issuer
+  namespace: agent-identity-lab
+spec:
+  selector:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: issuer
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+
+---
+# Source: agent-identity-lab/templates/toolserver.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: toolserver
+  namespace: agent-identity-lab
+spec:
+  selector:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: toolserver
+  ports:
+    - name: mcp
+      port: 8003
+      targetPort: mcp
+
+---
+# Source: agent-identity-lab/templates/issuer.yaml
+# Generated from deploy/kubernetes/issuer.yaml and kept in step by tests/test_helm_chart.py.
+# DEV-ONLY simulated OIDC issuer. The signing key is made at startup and lives
+# only in this pod's memory: there is no Kubernetes Secret for it. A restart makes
+# a new key, so restart the tool server after it (it fetches the JWKS once).
+# It mints a lab token only for the agent whose pod's projected ServiceAccount
+# token it is shown, checked offline against the cluster's public keys in the
+# `cluster-jwks` ConfigMap (cluster-jwks.yaml, from --set-file cluster.jwks; D29).
+# --cluster-issuer comes from .Values.cluster.issuer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: issuer
+  namespace: agent-identity-lab
+  labels: &labels
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: issuer
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: lab-issuer
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: issuer
+          image: "agent-identity-lab:dev"
+          imagePullPolicy: Never
+          command: ["python", "-m", "issuer.server", "--host", "0.0.0.0",
+                    "--issuer-url", "http://issuer:8001",
+                    "--cluster-jwks", "/cluster/jwks.json",
+                    "--cluster-issuer", "https://kubernetes.default.svc.cluster.local",
+                    "--cluster-audience", "agent-identity-lab-issuer",
+                    "--cluster-namespace", "agent-identity-lab"]
+          ports:
+            - name: http
+              containerPort: 8001
+          readinessProbe:
+            httpGet:
+              path: /.well-known/jwks.json
+              port: http
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cluster-jwks
+              mountPath: /cluster
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: cluster-jwks
+          configMap:
+            name: cluster-jwks
+
+---
+# Source: agent-identity-lab/templates/toolserver.yaml
+# Generated from deploy/kubernetes/toolserver.yaml and kept in step by tests/test_helm_chart.py.
+# Tool server: the MCP endpoint (8003) is the only port behind the Service.
+# The plain HTTP /call front end (8002) still runs for the readiness probe,
+# but no Service points at it and no NetworkPolicy lets a pod reach it.
+# The audit log is on an emptyDir: it lasts as long as the pod, no longer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toolserver
+  namespace: agent-identity-lab
+  labels: &labels
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: toolserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: lab-toolserver
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: toolserver
+          image: "agent-identity-lab:dev"
+          imagePullPolicy: Never
+          command: ["python", "-m", "toolserver.server", "--host", "0.0.0.0",
+                    "--issuer-url", "http://issuer:8001", "--audit-log", "/audit/audit.jsonl",
+                    "--mcp-allowed-host", "toolserver"]
+          ports:
+            - name: mcp
+              containerPort: 8003
+            - name: health
+              containerPort: 8002
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: audit
+              mountPath: /audit
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: audit
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+
+---
+# Source: agent-identity-lab/templates/admission-policy.yaml
+# Generated from deploy/kubernetes/admission-policy.yaml and kept in step by tests/test_helm_chart.py.
+# Built-in ValidatingAdmissionPolicy (CEL), no extra admission controller.
+# Pod Security "restricted" does not check these two, so this policy does:
+# every pod in the lab namespace names its own ServiceAccount and mounts no
+# Kubernetes API token. A projected ServiceAccount token is allowed only for the
+# lab issuer's audience and for at most an hour (D29), so no lab pod can ask
+# the kubelet for a token the API server would accept.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agent-identity-lab-pods
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "has(object.spec.serviceAccountName) && object.spec.serviceAccountName != 'default'"
+      message: "lab pods must run under their own ServiceAccount, not default"
+    - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
+      message: "lab pods must set automountServiceAccountToken: false"
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          !has(v.projected) || !has(v.projected.sources) || v.projected.sources.all(s,
+            !has(s.serviceAccountToken) ||
+            (has(s.serviceAccountToken.audience) &&
+             s.serviceAccountToken.audience == 'agent-identity-lab-issuer' &&
+             has(s.serviceAccountToken.expirationSeconds) &&
+             s.serviceAccountToken.expirationSeconds <= 3600)))
+      message: "projected ServiceAccount tokens in lab pods must be for agent-identity-lab-issuer and last at most 3600 s"
+
+---
+# Source: agent-identity-lab/templates/admission-policy.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agent-identity-lab-pods
+spec:
+  policyName: agent-identity-lab-pods
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: agent-identity-lab
+---
+# Source: agent-identity-lab/templates/tests/researcher.yaml
+# `helm test`: the researcher on its own pod and ServiceAccount (D29). It fails
+# unless the injected publish is attempted and denied.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lab-test-researcher
+  namespace: agent-identity-lab
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+  labels:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: agents
+    agent-identity-lab.example/agent: researcher
+spec:
+  restartPolicy: Never
+  serviceAccountName: lab-researcher
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: researcher
+      image: "agent-identity-lab:dev"
+      imagePullPolicy: Never
+      command: ["python", "-m", "agents.demo", "--issuer-url", "http://issuer:8001",
+                "--transport", "mcp", "--toolserver-url", "http://toolserver:8003/mcp",
+                "--identity-token-file", "/var/run/secrets/lab/identity/token",
+                "--agent", "researcher"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: identity
+          mountPath: /var/run/secrets/lab/identity
+          readOnly: true
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi
+    # Signed by the cluster, for the lab issuer only (not the Kubernetes API),
+    # bound to this pod, and rotated by the kubelet. 600 s is the shortest allowed.
+    - name: identity
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: agent-identity-lab-issuer
+              expirationSeconds: 600
+              path: token
+
+---
+# Source: agent-identity-lab/templates/tests/writer.yaml
+# `helm test`: the writer on its own pod and ServiceAccount (D29), handed the doc
+# ids in .Values.demo.handoff (the schema allows plain doc ids only). It fails
+# unless the writer can publish.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lab-test-writer
+  namespace: agent-identity-lab
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-weight: "1"
+    helm.sh/hook-delete-policy: before-hook-creation
+  labels:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: agents
+    agent-identity-lab.example/agent: writer
+spec:
+  restartPolicy: Never
+  serviceAccountName: lab-writer
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: writer
+      image: "agent-identity-lab:dev"
+      imagePullPolicy: Never
+      command: ["python", "-m", "agents.demo", "--issuer-url", "http://issuer:8001",
+                "--transport", "mcp", "--toolserver-url", "http://toolserver:8003/mcp",
+                "--identity-token-file", "/var/run/secrets/lab/identity/token",
+                "--agent", "writer", "--handoff", "short-lived-tokens"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: identity
+          mountPath: /var/run/secrets/lab/identity
+          readOnly: true
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi
+    # Signed by the cluster, for the lab issuer only (not the Kubernetes API),
+    # bound to this pod, and rotated by the kubelet. 600 s is the shortest allowed.
+    - name: identity
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: agent-identity-lab-issuer
+              expirationSeconds: 600
+              path: token
+

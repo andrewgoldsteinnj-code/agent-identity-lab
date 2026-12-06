@@ -1,0 +1,86 @@
+# Generated from deploy/kubernetes/toolserver.yaml and kept in step by tests/test_helm_chart.py.
+# Tool server: the MCP endpoint (8003) is the only port behind the Service.
+# The plain HTTP /call front end (8002) still runs for the readiness probe,
+# but no Service points at it and no NetworkPolicy lets a pod reach it.
+# The audit log is on an emptyDir: it lasts as long as the pod, no longer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: toolserver
+  namespace: {{ include "lab.namespace" . }}
+  labels: &labels
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: toolserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: lab-toolserver
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: toolserver
+          image: {{ include "lab.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "toolserver.server", "--host", "0.0.0.0",
+                    "--issuer-url", "http://issuer:8001", "--audit-log", "/audit/audit.jsonl",
+                    "--mcp-allowed-host", "toolserver"]
+          ports:
+            - name: mcp
+              containerPort: 8003
+            - name: health
+              containerPort: 8002
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: audit
+              mountPath: /audit
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: audit
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: toolserver
+  namespace: {{ include "lab.namespace" . }}
+spec:
+  selector:
+    app.kubernetes.io/name: agent-identity-lab
+    app.kubernetes.io/component: toolserver
+  ports:
+    - name: mcp
+      port: 8003
+      targetPort: mcp
