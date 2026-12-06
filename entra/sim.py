@@ -186,7 +186,9 @@ class EntraSim:
 
     def _verify_exchange_token(self, agent, assertion: str) -> None:
         try:
-            iss = jwt.decode(assertion, options={"verify_signature": False}).get("iss")
+            # Reads only `iss` to pick the verify path; the next lines verify the signature
+            # against this issuer's keys before any claim is trusted.
+            iss = jwt.decode(assertion, options={"verify_signature": False}).get("iss")  # nosemgrep: python.jwt.security.unverified-jwt-decode.unverified-jwt-decode
         except jwt.PyJWTError as exc:
             raise ExchangeError("invalid_client", "malformed_assertion", 401) from exc
         if iss != self.issuer:
@@ -205,7 +207,9 @@ class EntraSim:
 
     def _matching_credential(self, client, assertion: str):
         try:
-            unverified = jwt.decode(assertion, options={"verify_signature": False})
+            # Reads `iss` and `sub` only to find the federated credential; the caller then
+            # verifies the signature with that credential's issuer keys (_verify).
+            unverified = jwt.decode(assertion, options={"verify_signature": False})  # nosemgrep: python.jwt.security.unverified-jwt-decode.unverified-jwt-decode
         except jwt.PyJWTError as exc:
             raise ExchangeError("invalid_client", "malformed_assertion", 401) from exc
         iss, sub = unverified.get("iss"), unverified.get("sub")
