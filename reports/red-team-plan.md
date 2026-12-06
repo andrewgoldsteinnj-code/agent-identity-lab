@@ -106,5 +106,5 @@ yet.
 1. Red team report (1A2): severity and fix for RT-01 and RT-02, plus anything
    new from a claude-security attack-surface analysis, if a session can run it.
 2. Done Dec 6: RT-01 fixed, its test now asserts the attack is blocked.
-3. Promptfoo regression stage (1A3) needs Andrew's OK, because it is a new tool
-   (Node.js).
+3. Done Dec 6: Promptfoo regression stage (1A3) in `redteam/promptfoo/`: the 13
+   cases plus RT-01 and RT-02, over HTTP and MCP, 30 tests (DECISIONS D23).

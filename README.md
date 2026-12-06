@@ -116,6 +116,11 @@ check of the locked dependencies, and a Semgrep scan of the code on every push a
 (`.github/workflows/ci.yml`). The tests include 13 prompt-injection cases in
 `attacks/cases/`, each run end to end and each required to stay blocked.
 
+The same cases, plus red team findings RT-01 and RT-02, also run as a Promptfoo
+suite (`redteam/promptfoo/`, needs Node 22.22+; see its README). It uses the
+scripted stand-in and plain assertions, so no model API or key. It is run by
+hand for now, not in CI.
+
 ### Replay page
 
 ```bash

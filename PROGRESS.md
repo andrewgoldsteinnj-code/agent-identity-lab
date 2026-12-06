@@ -133,6 +133,13 @@
 - Mutation check: going back to passing titles failed 7 tests.
 - CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 
+### 2026-12-06: Promptfoo regression stage (plan 1A3)
+- `redteam/promptfoo/`: Promptfoo 0.127.0 (pinned, lockfile) runs the 13 attack cases plus RT-01 (fixed) and RT-02 (open, accepted) over HTTP and MCP: 30 tests, all pass locally in about 30 seconds. Python provider on a fresh local lab, Python assertions, no model or key (D23).
+- Mutation check: letting anyone call `publish` and passing titles in the handoff failed 18 of 30; the 12 that still passed are calls refused before the allowlist is asked.
+- `tests/test_promptfoo_config.py` (10 tests) keeps the config in step with `attacks/cases/` and runs the provider and assertions under pytest.
+- Dependabot watches the npm lockfile. `npm audit` advisories in Promptfoo's transitive packages are listed in SECURITY.md.
+- Not in CI yet (Actions billing; NEXT.md). F1 to F3 are on another branch and get Promptfoo tests once fixed.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
