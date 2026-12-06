@@ -141,5 +141,5 @@
 - CodeQL, Snyk and Trivy from plan 0C1 are not in v0.1; reasons in RELEASE_NOTES.md.
 
 ## Next (proposed, not yet approved)
-- v0.1 tagged on main (4f98844) with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.
+- v0.1 tagged on main (f348f5c, the PR #20 merge; same code as 4f98844) on Dec 6 with the repo private; the public-repo measure is waived by Andrew's choice. Andrew's explain-it test is still pending.
 - Phase 1 (v0.2): red team report and upstream contributions.

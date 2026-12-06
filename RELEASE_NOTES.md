@@ -3,8 +3,9 @@
 ## v0.1 (tagged Dec 5, 2026, repo private)
 
 The first release: one agent that can only use the tools it is allowed to, and
-a page that shows when it was stopped. Tag `v0.1` is on main at 4f98844 (the
-merge of PR #16). Andrew chose to tag it while the repo stays private, so the
+a page that shows when it was stopped. Tag `v0.1` is on main at f348f5c (the
+merge of PR #20, which only changed these notes; the code is the same as the
+PR #16 merge, 4f98844). Andrew chose to tag it while the repo stays private, so the
 public-repo measure is waived. The explain-it test is still to do.
 
 ### What is in it
