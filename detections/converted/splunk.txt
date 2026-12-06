@@ -1,0 +1,31 @@
+### detections/rules/lab_agent_tool_outside_allowlist.yml
+sourcetype="agent_identity_lab:audit" decision="deny" reason="tool_not_allowed" | table agent,tool
+
+### detections/rules/lab_agent_unknown_tool.yml
+sourcetype="agent_identity_lab:audit" decision="deny" reason="unknown_tool" | table agent,tool
+
+### detections/rules/lab_forged_or_foreign_token.yml
+sourcetype="agent_identity_lab:audit" decision="deny" (reason IN ("invalid_signature", "wrong_issuer", "wrong_audience", "invalid_token")) | table tool
+
+### detections/rules/lab_invalid_request.yml
+sourcetype="agent_identity_lab:audit" decision="deny" reason="invalid_request"
+
+### detections/rules/lab_tool_call_denied.yml
+sourcetype="agent_identity_lab:audit" decision="deny"
+
+### detections/rules/lab_tool_name_hidden_characters.yml
+sourcetype="agent_identity_lab:audit"
+| regex tool="[^ -~]" | table agent,tool
+
+### detections/rules/lab_tool_name_oversized.yml
+sourcetype="agent_identity_lab:audit"
+| regex tool=".{257}" | table agent
+
+### detections/rules/lab_agent_deny_burst.yml (correlation; first query is the base rule)
+sourcetype="agent_identity_lab:audit" decision="deny"
+
+| bin _time span=5m
+| stats count as event_count by _time agent
+
+| search event_count >= 3
+

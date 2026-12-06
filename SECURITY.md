@@ -5,15 +5,17 @@ This is a lab. Parts of it (`attacks/`, the scripted stand-in model) are vulnera
 ## Reporting a problem
 Please don't open a public issue for a vulnerability in the lab's own code. Once the repo is public, use GitHub's "Report a vulnerability" button on the Security tab, which opens a private advisory.
 
-## What CI blocks (DECISIONS D14)
+## What CI blocks (DECISIONS D14, D23)
+The scans run from the shared [appsec-pipeline](https://github.com/andrewgoldsteinnj-code/appsec-pipeline) workflow, pinned to a commit.
+
 | Finding | What happens |
 |---|---|
 | A secret in any commit (gitleaks, full history) | Blocks the merge |
 | A dependency finding rated high or critical that has a fixed release (OSV-Scanner) | Blocks the merge |
 | A dependency finding with no known severity that has a fixed release | Blocks the merge (fail closed) |
 | A medium or low finding, or any finding with no fix yet | Doesn't block. It goes in the list below and gets a GitHub issue. |
-| A Semgrep finding rated ERROR in the lab's code, or a Semgrep scan that fails | Blocks the merge (D20) |
-| A Semgrep WARNING or INFO finding | Doesn't block. Real ones go in the list below; false positives get a `# nosemgrep: <rule>` comment with the reason. |
+| A Semgrep finding rated ERROR, HIGH or CRITICAL in the lab's code, or a Semgrep scan that fails | Blocks the merge (D20, D23) |
+| A Semgrep WARNING, INFO, MEDIUM or LOW finding | Doesn't block. Real ones go in the list below; false positives get a `# nosemgrep: <rule>` comment with the reason. |
 
 A finding found later is normal: fix it, add a regression test where a test can show it, and note it here.
 
@@ -23,6 +25,8 @@ Medium and low findings, and findings with no fix yet. Each line: package and ve
 - Lab dependencies: none. OSV checked every package in `requirements-lock.txt` on 2026-12-05 with no results.
 - Semgrep: no findings on 2026-12-05 (`p/python`, `p/security-audit`, 209 rules run over the tracked files).
 - CI tooling only, not part of the lab or its image: `semgrep` 1.188.0 pins `mcp==1.29.0`, which has five advisories (GHSA-qx49-fqc8-xw99 HIGH, about the SDK's OAuth client; GHSA-5h93-6whr-6q8j, GHSA-84m7-p3x7-pcfv, GHSA-rwrf-2pqf-9j8j, GHSA-w4fh-qvv9-3v23 MODERATE), and `wcmatch` 8.5.2 (GHSA-53pm-wgxf-c6qf MODERATE). The scan job uses neither Semgrep's MCP client nor its server, the lab's own `mcp` is 2.3.0 (past the fixes), and the OSV gate scans only `requirements-lock.txt`. Status: accepted for CI use; recheck when Dependabot bumps Semgrep.
+- Promptfoo stage only (`redteam/promptfoo/`, a local test tool, not part of the lab or its image): `npm audit` on 2026-12-06 for promptfoo 0.127.0 reports 6 entries (3 critical, 3 high) that come from two advisories in transitive packages: `cross-spawn` (command and argument injection, Windows only; reached through `@opencode-ai/sdk`) and `ws` (memory exhaustion from pong replies; reached through `engine.io-client` and `socket.io-client`). npm also lists promptfoo itself, because it depends on them. npm's only offered fix is a downgrade to promptfoo 0.121.8, so none is applied. The stage runs on Linux or macOS against 127.0.0.1 only, and installs with `--ignore-scripts`. Status: accepted for local test use; recheck when Dependabot bumps Promptfoo.
+- CI tooling: Semgrep now runs from its official image pinned by digest (D23), so its Python dependencies are no longer installed from this repo. The `mcp==1.29.0` and `wcmatch` 8.5.2 advisories listed here before were for that install and no longer apply.
 
 Lab design limits (not scanner findings) are listed in README.md and THREAT_MODEL.md.
 
@@ -32,7 +36,7 @@ Ask Andrew first (CLAUDE.md). Then, for each new package:
 2. It is maintained: a release or commit in the last 12 months.
 3. Its license is OSI-approved and fine for an MIT repo.
 4. It is pinned in `requirements.txt`, and `requirements-lock.txt` is regenerated (steps at the top of that file).
-5. The OSV-Scanner job passes.
+5. The OSV-Scanner job (`appsec / dependency-scan`) passes.
 
 The pull request template has the same checklist.
 

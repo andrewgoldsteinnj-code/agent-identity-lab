@@ -6,3 +6,8 @@ __pycache__/
 .pytest_cache/
 
 *.jsonl
+
+# Promptfoo stage (redteam/promptfoo)
+node_modules/
+.promptfoo/
+!detections/samples/*.jsonl

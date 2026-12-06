@@ -1,0 +1,12 @@
+{
+  "name": "agent-identity-lab-promptfoo",
+  "private": true,
+  "description": "Promptfoo regression stage for the lab's red team cases (plan 1A3). Lab only, localhost only.",
+  "license": "MIT",
+  "scripts": {
+    "test": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share --no-progress-bar -j 1 -c promptfooconfig.yaml"
+  },
+  "devDependencies": {
+    "promptfoo": "0.127.0"
+  }
+}

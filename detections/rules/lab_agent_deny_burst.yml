@@ -1,0 +1,23 @@
+title: Lab Agent Denied Three Or More Times In Five Minutes
+id: b6c5789b-214d-4662-ae4a-83c00cba2b5e
+status: experimental
+description: |
+  The same agent (or the same unauthenticated caller, logged as a null agent)
+  was denied at least three times within five minutes. One deny can be a
+  mistake; several in a row look like an agent working through injected
+  instructions or someone probing the gate.
+  OWASP LLM01:2025, LLM06:2025. MITRE ATLAS AML.T0053 (AI Agent Tool Invocation).
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+correlation:
+  type: event_count
+  rules:
+    - lab_tool_call_denied
+  group-by:
+    - agent
+  timespan: 5m
+  condition:
+    gte: 3
+falsepositives:
+  - A broken client retrying a call it is not allowed to make
+level: high

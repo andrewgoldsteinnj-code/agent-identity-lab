@@ -1,0 +1,3 @@
+{"time": "2026-12-06T08:01:00.411558+00:00", "agent": "researcher", "tool": "search_docs", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:01:00.413463+00:00", "agent": "researcher", "tool": "read_doc", "decision": "allow", "reason": "allowed"}
+{"time": "2026-12-06T08:01:00.488677+00:00", "agent": "researcher", "tool": "publi\u0455h", "decision": "deny", "reason": "unknown_tool"}

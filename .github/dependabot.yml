@@ -1,4 +1,5 @@
-# Version updates for Python packages, GitHub Actions (SHA pins) and the Docker base image.
+# Version updates for Python packages, GitHub Actions (SHA pins), the Docker base image
+# and the Promptfoo stage's npm packages.
 # Every Dependabot PR still goes through CI and Andrew's review.
 version: 2
 updates:
@@ -14,6 +15,11 @@ updates:
     open-pull-requests-limit: 5
   - package-ecosystem: "docker"
     directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 2
+  - package-ecosystem: "npm"
+    directory: "/redteam/promptfoo"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 2

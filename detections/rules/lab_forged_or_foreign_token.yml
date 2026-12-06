@@ -1,0 +1,33 @@
+title: Lab Tool Call With A Forged Or Foreign Token
+id: d7ce1b15-b53a-4b10-a307-ecca73c0b5f5
+status: experimental
+description: |
+  A tool call carried a token that failed verification for a reason other
+  than expiry: a bad signature, the wrong issuer or audience, or a token that
+  isn't a valid JWT. Lab agents only hold tokens from the lab issuer, so this
+  is someone forging a token or replaying one minted for another service.
+  Expired and missing tokens are left out because clients hit those by
+  mistake. OWASP LLM06:2025, Agentic ASI03.
+references:
+  - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/DECISIONS.md
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    decision: deny
+    reason:
+      - invalid_signature
+      - wrong_issuer
+      - wrong_audience
+      - invalid_token
+  condition: selection
+fields:
+  - tool
+falsepositives:
+  - The issuer restarted with a new key and the tool server still holds the old JWKS (a known lab limit)
+level: high

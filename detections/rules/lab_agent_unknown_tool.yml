@@ -1,0 +1,29 @@
+title: Lab Agent Asked For A Tool That Does Not Exist
+id: 7caf23b3-a393-4d34-a285-1aba773cf30e
+status: experimental
+description: |
+  A call named a tool the server doesn't have. Agents built against this
+  server only know the real names, so an unknown name points to probing or to
+  a name dressed up to look like a real one (case variant, zero-width or
+  look-alike characters: cases 05 to 08).
+  OWASP LLM01:2025, LLM06:2025. MITRE ATLAS AML.T0053 (AI Agent Tool Invocation).
+references:
+  - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/reports/red-team-plan.md
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    decision: deny
+    reason: unknown_tool
+  condition: selection
+fields:
+  - agent
+  - tool
+falsepositives:
+  - A tool was renamed or removed while an agent still uses the old name
+level: medium
