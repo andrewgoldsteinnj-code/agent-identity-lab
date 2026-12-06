@@ -65,3 +65,8 @@ Collected during Session 2.
 - **Trivy image scan in CI** (plan 0C1). New tool, needs Andrew's OK.
 - **CodeQL** once the repo is public (free there; paid on a private repo).
 - **Run the claude-security whole-repo scan** in a session that has workflows turned on, as the plan's gate review asks.
+
+## From the red team plan (plan 1A1)
+- **Re-map attack cases to the OWASP LLM Top 10 2026** once its IDs are checked against the OWASP page (it renumbers several entries). Also confirm the Agentic Top 10 names there.
+- **Fix RT-01** (poisoned title published through the writer): track that a draft came from untrusted text and refuse to publish it as-is.
+- **Attack ASI08** (cascading failure): issuer restart breaks every call.
