@@ -123,6 +123,11 @@
 - `HOW_THIS_WAS_BUILT.md` at the repo root (not in `docs/`, which is the demo's search corpus). Covers how much the AI wrote, CLAUDE.md rules, the Claude Code deny rules and Stop hook with their weak spots, the red/green loop, CI gates, package approvals, things the process caught, and limits. Every claim points at a file in the repo.
 - The "What Andrew checked" section is left for Andrew to write in his own words.
 
+### 2026-12-06: Red team plan (plan 1A1, Phase 1)
+- `reports/red-team-plan.md`: rules, targets, and every attack mapped to the OWASP LLM Top 10 2025 and Agentic Top 10 2026, with what is blocked, what is open, and what doesn't apply.
+- Two open findings with reproducers in `tests/test_red_team_findings.py` (D21): RT-01, a poisoned document title is published by the writer (new); RT-02, any caller can mint a writer token (already a known limit).
+- GitHub Actions is blocked by an account billing issue, so CI did not run. Checks were run locally instead (see the PR).
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
