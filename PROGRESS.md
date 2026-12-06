@@ -206,3 +206,11 @@
 - Tests written first and committed red (ef30a99: collection error), then green: 48 new tests in `tests/test_entra_sim.py` and `tests/test_entra_server.py`. They include a pod presenting another agent's upstream token (`subject_mismatch`), an untrusted issuer refused with no key fetch, a forged assertion under a trusted `iss`, wrong audience, expiry, `alg: none`, and an HTTP round trip against the live lab issuer whose result passes the tool server's own `verify_token`.
 - 547 tests pass locally.
 
+### 2026-12-06: Identity Lab v2, session 2: Agent ID exchange and tool server profile (D30)
+- `entra/directory.py`: `AgentBlueprint`, `AgentIdentity` (sponsor required, no credentials, parent must be a blueprint), enable flag.
+- `entra/sim.py`: the `fmi_path` two-step. Refuses an agent of another blueprint, an unknown or disabled agent, a blueprint asking for anything but the exchange audience, an upstream token handed straight to an agent identity, a T1 used by another agent, a forged or expired T1, and a resource token reused as T1. Agent claims on resource tokens.
+- `entra/lab_tenant.py`: one blueprint and one agent identity per agent; the session 1 tenant kept as `build_classic_directory`; `lab_token_profile()`.
+- `toolserver/entra_profile.py` and a `profile` argument through the gate, `/call`, MCP `tools/call` and `tools/list`; `--entra-lab-tenant` flag.
+- Tests written first and committed red (3e9a0ac), then green: 40 new tests in `tests/test_entra_agent_id.py` and `tests/test_entra_toolserver.py`, including the shared-blueprint risk and T1 refused at the tool server.
+- 587 tests pass locally.
+

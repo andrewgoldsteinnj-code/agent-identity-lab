@@ -96,9 +96,14 @@ Collected during Session 2.
 - **Threat model section for the cluster** (plan 2C4) and Falco rules (2C3).
 
 ## From Identity Lab v2, session 1 (D29)
-- **Session 2**: Agent ID `fmi_path` two-step (blueprint gets T1, agent identity exchanges it), agent claims `xms_act_fct`, `xms_sub_fct`, `xms_par_app_azp`, and the tool server accepting simulated Entra tokens behind a config switch, with Cedar keyed on `oid` and `azp`.
 - **Assertion replay check** on `jti`, if Entra documents one for federated assertions (not checked).
 - **Assertions with several audiences**: PyJWT accepts an `aud` list that contains the expected value; check what Entra does and match it.
 - **Generic error reasons to callers** (`invalid_client` only) while keeping the detailed reason in the audit log, if the teaching value stops being worth the issuer-trust leak.
 - **Compare with a real Entra token** once Andrew approves a lab-only tenant (plan session 6), then drop the "simulated" label where it holds.
+
+## From Identity Lab v2, session 2 (D30)
+- **End-to-end Entra demo over HTTP**: the lab issuer server has no `--audience` flag, so it can't mint upstream tokens for `api://AzureADTokenExchange` from the command line yet. Add the flag, then an agents client that runs the two-step and calls the tool server in `--entra-lab-tenant` mode, plus a replay page scenario.
+- **Agent inventory (plan session 3)**: move the Entra-id-to-name table in `entra/lab_tenant.py` into `inventory/agents.yaml`, with a test that the inventory, the sim directory and the Cedar policy agree, and a retire-an-agent test.
+- **THREAT_MODEL.md and the standard**: add the shared-blueprint risk and the agent identity checks (AID controls) once the HTTP demo exists.
+- **Audit the blueprint**: log `xms_par_app_azp` on tool server audit lines, as Microsoft advises for resource servers.
 

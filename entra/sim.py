@@ -15,8 +15,17 @@ Order of checks matters: the assertion's iss and sub are matched against the
 client app's federated credentials BEFORE any key is fetched, so a token
 naming an attacker's issuer never makes this service reach out to it.
 
-Not implemented yet: the Agent ID `fmi_path` two-step (session 2), client
-secrets and certificates (refused on purpose), and assertion replay checks.
+Entra Agent ID's two-step exchange (autonomous app flow) is supported:
+  1. the blueprint presents its upstream token with `fmi_path=<agent identity
+     app id>` and scope api://AzureADTokenExchange/.default, and gets T1;
+  2. the agent identity presents T1 as its own client_assertion and gets a
+     resource token carrying the agent claims (xms_act_fct, xms_sub_fct,
+     xms_par_app_azp).
+T1's claim layout is the lab's own; Microsoft documents what Entra checks
+about T1, not its exact contents.
+
+Not implemented: client secrets and certificates (refused on purpose), the
+on-behalf-of flow, agent user accounts, and assertion replay checks.
 """
 
 import secrets
@@ -25,7 +34,12 @@ from collections.abc import Callable, Mapping
 
 import jwt
 
-from entra.directory import Directory
+from entra.directory import (
+    TOKEN_EXCHANGE_AUDIENCE,
+    AgentBlueprint,
+    AgentIdentity,
+    Directory,
+)
 from issuer.keys import ALGORITHM, SigningKey, generate_signing_key, public_jwk
 from toolserver.audit import AuditLog
 from toolserver.auth import AuthError, verify_token
@@ -122,21 +136,64 @@ class EntraSim:
         client = self.directory.app(form.get("client_id"))
         if client is None:
             raise ExchangeError("invalid_client", "unknown_client", 401)
+        fmi_path = form.get("fmi_path")
+        if fmi_path is not None and not isinstance(client, AgentBlueprint):
+            raise ExchangeError("invalid_request", "fmi_path_not_allowed")
+
+        if isinstance(client, AgentIdentity):  # step 2: T1 for a resource token
+            self._check_enabled(client)
+            resource = self._resource(form.get("scope"))
+            self._verify_exchange_token(client, assertion)
+            return client, self._mint(client, resource)
+
+        if isinstance(client, AgentBlueprint):  # step 1: upstream token for T1
+            if not fmi_path:
+                raise ExchangeError("invalid_request", "fmi_path_required")
+            if form.get("scope") != f"{TOKEN_EXCHANGE_AUDIENCE}/.default":
+                raise ExchangeError("invalid_scope", "scope_must_be_token_exchange")
+            agent = self.directory.app(fmi_path)
+            if not isinstance(agent, AgentIdentity):
+                raise ExchangeError("invalid_request", "unknown_agent_identity")
+            if agent.blueprint_id != client.app_id:
+                raise ExchangeError("invalid_request", "agent_not_child_of_blueprint")
+            self._check_enabled(agent)
+            self._verify_upstream(client, assertion)
+            return agent, self._mint_exchange_token(client, agent)
 
         resource = self._resource(form.get("scope"))
-        credential = self._matching_credential(client, assertion)
+        self._verify_upstream(client, assertion)
+        return client, self._mint(client, resource)
 
+    @staticmethod
+    def _check_enabled(agent) -> None:
+        if not agent.enabled:
+            raise ExchangeError("invalid_client", "agent_identity_disabled", 401)
+
+    def _verify_upstream(self, client, assertion: str) -> None:
+        credential = self._matching_credential(client, assertion)
         try:
             jwks = self._jwks_for_issuer(credential.issuer)
         except Exception as exc:
             raise ExchangeError("invalid_client", "issuer_keys_unavailable", 401) from exc
+        self._verify(assertion, jwks, credential.issuer, credential.audiences[0])
+
+    def _verify(self, assertion, jwks, issuer, audience) -> dict:
         try:
-            verify_token(assertion, jwks=jwks, issuer=credential.issuer,
-                         audience=credential.audiences[0], clock=self._clock)
+            return verify_token(assertion, jwks=jwks, issuer=issuer, audience=audience,
+                                clock=self._clock)
         except AuthError as exc:
             raise ExchangeError("invalid_client", f"assertion_{exc.reason}", 401) from exc
 
-        return client, self._mint(client, resource)
+    def _verify_exchange_token(self, agent, assertion: str) -> None:
+        try:
+            iss = jwt.decode(assertion, options={"verify_signature": False}).get("iss")
+        except jwt.PyJWTError as exc:
+            raise ExchangeError("invalid_client", "malformed_assertion", 401) from exc
+        if iss != self.issuer:
+            raise ExchangeError("invalid_client", "exchange_token_required", 401)
+        claims = self._verify(assertion, self.jwks(), self.issuer, TOKEN_EXCHANGE_AUDIENCE)
+        if claims.get("sub") != agent.app_id or claims.get("azp") != agent.blueprint_id:
+            raise ExchangeError("invalid_client", "exchange_token_subject_mismatch", 401)
 
     def _resource(self, scope):
         if not isinstance(scope, str) or not scope.endswith("/.default") or " " in scope:
@@ -160,25 +217,46 @@ class EntraSim:
                 return credential
         raise ExchangeError("invalid_client", "subject_mismatch", 401)
 
-    def _mint(self, client, resource) -> dict:
+    def _sign(self, claims: dict) -> dict:
+        token = jwt.encode(claims, self._key.private_key, algorithm=ALGORITHM,
+                           headers={"kid": self._key.kid, "typ": "JWT"})
+        return {"token_type": "Bearer", "expires_in": self._ttl, "access_token": token}
+
+    def _base_claims(self, audience: str) -> dict:
         now = int(self._clock())
-        claims = {
-            "aud": resource.app_id,
+        return {
+            "aud": audience,
             "iss": self.issuer,
             "iat": now,
             "nbf": now,
             "exp": now + self._ttl,
             "tid": self.directory.tenant_id,
-            "sub": client.principal_id,
-            "oid": client.principal_id,
-            "azp": client.app_id,
             "idtyp": "app",
             "ver": "2.0",
             "uti": secrets.token_urlsafe(16),
         }
+
+    def _mint_exchange_token(self, blueprint, agent) -> dict:
+        # T1: bound to the blueprint (azp) and to one child agent identity (sub).
+        claims = self._base_claims(TOKEN_EXCHANGE_AUDIENCE)
+        claims.update({"sub": agent.app_id, "azp": blueprint.app_id, "oid": blueprint.principal_id})
+        return self._sign(claims)
+
+    def _mint(self, client, resource) -> dict:
+        claims = self._base_claims(resource.app_id)
+        claims.update({
+            "sub": client.principal_id,
+            "oid": client.principal_id,
+            "azp": client.app_id,
+        })
+        if isinstance(client, AgentIdentity):
+            claims.update({
+                "xms_act_fct": "11",
+                "xms_sub_fct": "11",
+                "xms_idrel": "7",
+                "xms_par_app_azp": client.blueprint_id,
+            })
         roles = self.directory.roles_for(client.app_id, resource.app_id)
         if roles:
             claims["roles"] = roles
-        token = jwt.encode(claims, self._key.private_key, algorithm=ALGORITHM,
-                           headers={"kid": self._key.kid, "typ": "JWT"})
-        return {"token_type": "Bearer", "expires_in": self._ttl, "access_token": token}
+        return self._sign(claims)

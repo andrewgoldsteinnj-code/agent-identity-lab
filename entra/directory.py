@@ -82,6 +82,33 @@ class Application:
         existing.append(credential)
 
 
+@dataclass
+class AgentBlueprint(Application):
+    """An agent identity blueprint: holds the credentials, impersonates its children.
+
+    Microsoft documents blueprint credentials as shared by every agent identity
+    created from it, so a blueprint is a credential boundary.
+    """
+
+
+@dataclass
+class AgentIdentity(Application):
+    """An agent identity: no credentials of its own, one parent blueprint, a sponsor."""
+
+    blueprint_id: str = field(default="", kw_only=True)
+    sponsor: str = field(default="", kw_only=True)
+    enabled: bool = field(default=True, kw_only=True)
+
+    def __post_init__(self):
+        if not isinstance(self.sponsor, str) or not self.sponsor.strip():
+            raise DirectoryError("an agent identity needs a sponsor")
+        if not isinstance(self.blueprint_id, str) or not self.blueprint_id:
+            raise DirectoryError("an agent identity needs a parent blueprint")
+
+    def add_federated_credential(self, credential: FederatedCredential) -> None:
+        raise DirectoryError("agent identities hold no credentials; put them on the blueprint")
+
+
 class Directory:
     def __init__(self, tenant_id: str):
         self.tenant_id = tenant_id
@@ -91,6 +118,9 @@ class Directory:
     def add_app(self, app: Application) -> Application:
         if app.app_id in self._apps:
             raise DirectoryError(f"app {app.app_id} already exists")
+        if isinstance(app, AgentIdentity) and not isinstance(
+                self._apps.get(app.blueprint_id), AgentBlueprint):
+            raise DirectoryError("an agent identity's parent must be a blueprint in this tenant")
         self._apps[app.app_id] = app
         return app
 

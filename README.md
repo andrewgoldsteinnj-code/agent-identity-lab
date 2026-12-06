@@ -242,14 +242,26 @@ lists the findings, their severity, and whether each is fixed or accepted, and w
 ## Identity Lab v2 on Azure (in progress)
 
 `entra/` is a DEV-ONLY **simulated Entra** token service. It follows the shape
-of Microsoft Entra's v2.0 endpoints for workload identity federation: an agent
-presents a token from its runtime (today the lab issuer, later a kind
-ServiceAccount token) as a `client_assertion`, and gets back an Entra-shaped
-access token with `tid`, `azp`, `oid`, `idtyp` and app `roles`. It is not
-Microsoft Entra, and nothing here talks to a real tenant. Run it with
-`python -m entra.server` next to the lab issuer. The tool server does not
-accept these tokens yet; that and the Agent ID `fmi_path` exchange come next
-(DECISIONS D29).
+of Microsoft Entra's v2.0 endpoints and the Entra Agent ID model, as documented
+on Microsoft Learn. It is not Microsoft Entra, and nothing here talks to a real
+tenant.
+
+- Each lab agent has its own **agent identity blueprint**, which holds a
+  federated credential trusting one upstream subject (today the lab issuer,
+  later a kind ServiceAccount token). Under it sits one **agent identity** with
+  a named sponsor and no credentials of its own.
+- The blueprint presents its upstream token with `fmi_path=<agent identity>`
+  and gets an exchange token (T1). The agent identity presents T1 and gets an
+  access token for the tool server with `tid`, `azp`, `oid`, `idtyp=app`, the
+  agent facets `xms_act_fct` and `xms_sub_fct`, the parent blueprint in
+  `xms_par_app_azp`, and app `roles`.
+- Started with `--entra-lab-tenant`, the tool server reads those tokens through
+  `toolserver/entra_profile.py`: right tenant, app-only, agent identity facets,
+  a known `azp` with the expected `oid`, and roles mapped to the lab's scopes.
+  The Cedar policy is unchanged.
+
+Run the sim with `python -m entra.server`. The full demo over HTTP is not
+wired up yet (DECISIONS D29, D30).
 
 ## Known limits
 
@@ -300,7 +312,9 @@ This is a lab, not a product. What it doesn't do yet:
   endpoint from Microsoft's docs; it has not been compared with tokens from a
   real tenant. It accepts only federated assertions (no secrets or
   certificates), does not check assertion replay, and its per-request error
-  reasons tell a caller whether an issuer is trusted (DECISIONS D29).
+  reasons tell a caller whether an issuer is trusted. The layout of the
+  Agent ID exchange token (T1) is the lab's own, since Microsoft documents
+  what Entra checks about it but not its contents (DECISIONS D29, D30).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

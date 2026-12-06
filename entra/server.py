@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from entra.lab_tenant import build_lab_directory
 from entra.sim import EntraSim, ExchangeError
+from issuer.issuer import DEFAULT_ISSUER
 
 MAX_BODY_BYTES = 16 * 1024
 MAX_FETCH_BYTES = 64 * 1024
@@ -126,7 +127,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="DEV-ONLY simulated Entra token service")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8004)
-    parser.add_argument("--upstream", default="http://127.0.0.1:8001",
+    parser.add_argument("--upstream", default=DEFAULT_ISSUER,
                         help="issuer the lab's federated credentials trust")
     args = parser.parse_args()
     base = f"http://{args.host}:{args.port}"
