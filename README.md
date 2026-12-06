@@ -8,7 +8,7 @@ anything else, and writes one audit line per decision. One of the documents the
 research agent reads carries a prompt injection that tells it to publish. The
 tool server denies that call and logs it.
 
-Everything runs on your machine, in Docker or on 127.0.0.1. Nothing talks to
+Everything runs on your machine: in Docker, on a local kind cluster, or on 127.0.0.1. Nothing talks to
 real accounts, and no keys are stored: the issuer makes its signing key in
 memory at startup.
 
@@ -100,6 +100,42 @@ python -m agents.demo --local
 and plain HTTP front ends) in the same process on 127.0.0.1. The agents call
 tools over MCP; add `--transport http` to use `POST /call` instead. Servers run on ports the OS picks, with the audit log in a temporary
 file.
+
+### On Kubernetes (kind)
+
+The same lab on a local [kind](https://kind.sigs.k8s.io/) cluster, with
+[Cilium](https://cilium.io/) enforcing the network policies. Everything stays
+on your machine. Needs Docker, kind, kubectl and Helm. Tested with kind v0.33.0
+(Kubernetes v1.37), Cilium 1.20.5 and Helm v4.3.2.
+
+```bash
+docker build -t agent-identity-lab:dev .
+kind create cluster --name agent-identity-lab --config deploy/kubernetes/kind-cluster.yaml
+helm repo add cilium https://helm.cilium.io/
+helm install cilium cilium/cilium --version 1.20.5 -n kube-system --set ipam.mode=kubernetes
+kubectl -n kube-system rollout status ds/cilium
+kind load docker-image agent-identity-lab:dev --name agent-identity-lab
+scripts/k8s_smoke.sh
+```
+
+`scripts/k8s_smoke.sh` deploys `deploy/kubernetes/`, runs the demo as a Job,
+and then tries to break the guardrails. It exits 0 only if every check passes:
+
+| Guardrail | What the smoke test tries |
+|---|---|
+| Pod Security "restricted" on the namespace | a privileged pod is rejected |
+| ValidatingAdmissionPolicy (built in, CEL) | a pod that mounts a Kubernetes API token, or runs as the `default` ServiceAccount, is rejected |
+| One ServiceAccount per workload, no API token, no RBAC | no token file in the issuer or tool server pods; no Secrets in the namespace |
+| Default-deny NetworkPolicies | an agent pod can reach the issuer and the MCP port, but not `/call`, the Kubernetes API or the internet; an unlabelled pod, and a pod in another namespace, reach nothing |
+
+Each "blocked" result is compared with a control pod that has no policies, so a
+broken probe can't pass as a block. To remove everything:
+`kind delete cluster --name agent-identity-lab`.
+
+The manifests are plain YAML applied with `kubectl apply -k`; a Helm chart is
+the next step (NEXT.md). The demo still runs both agents in one pod (D11), so
+both share the `lab-agents` ServiceAccount, and lab tokens still come from the
+simulated OIDC issuer, not from Kubernetes (DECISIONS D23).
 
 ### Tests
 
@@ -213,6 +249,15 @@ This is a lab, not a product. What it doesn't do yet:
 - **CI scanning is partial.** Semgrep, OSV-Scanner and gitleaks run; CodeQL,
   Snyk and Trivy from the plan do not (RELEASE_NOTES.md says why). Semgrep's
   rule packs are fetched at run time and are not pinned.
+- **Kubernetes is a local kind deployment, checked in a cloud sandbox.** It
+  ran there only with two sandbox-only workarounds (old cgroup v1 kernel,
+  missing kernel capability) that are not in the repo, so it has not yet been
+  run as committed on a normal machine. Agents in the cluster are told apart
+  by pod labels: anyone who can create pods in the namespace can label one as
+  an agent and get its network access. The audit log lives on an `emptyDir`
+  and goes away with the tool server pod. kind's default network plugin did
+  not enforce NetworkPolicy in testing, so the kind config turns it off for
+  Cilium (DECISIONS D23).
 - **The Docker build has only been checked in a cloud sandbox** whose proxy
   needed a CA workaround for `pip install`. It has not yet been run with the
   committed files on a normal machine.

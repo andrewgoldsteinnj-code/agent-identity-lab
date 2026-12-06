@@ -1,0 +1,14 @@
+# Pod Security Admission "restricted" for every pod in the lab's namespace.
+# enforce rejects a non-compliant pod; audit and warn report it too.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-identity-lab
+  labels:
+    app.kubernetes.io/name: agent-identity-lab
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest

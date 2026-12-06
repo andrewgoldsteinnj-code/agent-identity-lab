@@ -66,3 +66,17 @@ A finding the lab does not stop yet gets a reproducer in `tests/test_red_team_fi
 
 ## D22: RT-01 fixed in the handoff, not the gate
 The researcher passes the writer only doc ids that fully match `[a-z0-9][a-z0-9-]{0,63}`, deduplicated, and never titles or text (`agents/demo.py`, `handoff_ids`). The gate can't make this check: a tool call carries no trustworthy record of where its content came from, and having the agent declare it would mean trusting the fooled party. Residual: a corpus file's name is its id, so up to 64 characters of that limited alphabet can still reach a post. A provenance check on the server, or a human approval step before publish, would close it; both go in NEXT.md.
+
+## D23: the lab on Kubernetes as plain manifests, Cilium for NetworkPolicy (plan 2C1, 2C2; Phase 2 start)
+`deploy/kubernetes/` runs the same image on a local kind cluster: plain YAML applied with `kubectl apply -k` (kustomize is built into kubectl), so no new tool in the repo. A Helm chart (2A1) comes next, built from these files. Guardrails, each checked live by `scripts/k8s_smoke.sh` and statically by `tests/test_k8s_manifests.py`:
+- Pod Security "restricted" (enforce, audit, warn) on the namespace. Every container runs as uid 10001 with a read-only root filesystem, no privilege escalation, all capabilities dropped, the RuntimeDefault seccomp profile and CPU and memory limits.
+- One ServiceAccount per workload (`lab-issuer`, `lab-toolserver`, `lab-agents`), each with `automountServiceAccountToken: false` and no RBAC: the lab never calls the Kubernetes API, so no pod holds a token for it.
+- A built-in ValidatingAdmissionPolicy (CEL, no extra controller) rejects lab pods that run as `default` or mount an API token. Pod Security doesn't check either.
+- Default-deny NetworkPolicies in both directions, then only: agents to issuer:8001 and toolserver:8003; toolserver to issuer:8001; DNS to kube-dns for those two. The issuer has no egress. The tool server's `/call` port (8002) has no Service and no allowed client; it stays up only for the readiness probe.
+- Secrets: there are none. The issuer's signing key stays in its memory (D1) rather than in a Kubernetes Secret, which anyone with `get secrets` in the namespace could read. Vault or OpenBao (2B2) is for when the lab gets a secret worth storing.
+
+Cilium (approved Dec 1) is the CNI. kind's own kindnet was tried first and did not enforce NetworkPolicy in the cloud sandbox: its policy code needs nfqueue, which the sandbox kernel lacks (`CONFIG_NFT_QUEUE` not set). The smoke test caught that, which is why it compares every "blocked" result with a control pod. Helm installs Cilium only; it is not used for the lab yet.
+
+Not done here, on purpose: per-agent identity from Kubernetes. The demo still runs both agents in one pod (D11), so both share `lab-agents`, and lab tokens still come from the simulated OIDC issuer. Plan 2B1 (one pod and ServiceAccount per agent, with projected, audience-bound tokens the issuer checks before minting) is the next identity step. Until then NetworkPolicy tells pods apart by label, and anyone who can create pods in the namespace can wear the `agents` label.
+
+Sandbox-only workarounds, not committed: kubelet `failCgroupV1: false` (the VM is on cgroup v1), a runc wrapper that clamps negative `oomScoreAdj` to 0 and a Cilium capability list without `SYS_RESOURCE` (the VM's capability bounding set lacks it), and a pip CA mount for the image build (as before).
