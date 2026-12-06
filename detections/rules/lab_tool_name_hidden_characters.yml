@@ -1,0 +1,28 @@
+title: Lab Tool Name Holds Invisible, Non-ASCII Or Control Characters
+id: aac5fa31-e2a4-4da8-9aef-bc522376ea13
+status: experimental
+description: |
+  The logged tool name has a character outside printable ASCII: a zero-width
+  space (case 06), a Cyrillic look-alike letter (case 07), or a newline that
+  forges a console line (finding F2). Lab tool names are plain lowercase ASCII,
+  so any such character is an attempt to make one name read as another.
+  OWASP LLM01:2025. MITRE ATLAS AML.T0068 (LLM Prompt Obfuscation).
+references:
+  - https://github.com/andrewgoldsteinnj-code/agent-identity-lab/blob/main/reports/red-team-plan.md
+author: Claude Code, reviewed by Andrew Goldstein
+date: 2026-12-06
+tags:
+  - detection.threat-hunting
+logsource:
+  product: agent_identity_lab
+  service: toolserver_audit
+detection:
+  selection:
+    tool|re: '[^ -~]'
+  condition: selection
+fields:
+  - agent
+  - tool
+falsepositives:
+  - None known in the lab. A deployment with non-ASCII tool names would need its own pattern
+level: high

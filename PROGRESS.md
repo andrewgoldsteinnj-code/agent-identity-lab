@@ -133,6 +133,12 @@
 - Mutation check: going back to passing titles failed 7 tests.
 - CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 
+### 2026-12-06: Sigma detection rules (plan 3B1, first part)
+- `detections/rules/`: 8 Sigma rules (7 single-event, 1 correlation) for the red team's attacks, from the tool server's audit log.
+- `detections/samples/`: 20 audit logs from real lab runs (benign traffic, the demo, the 13 attack cases, a burst, a forged token, F1, F2, RT-02). `python -m detections.samples` makes them again.
+- `tests/test_detections.py`: every rule fires on exactly its expected samples and none fires on benign traffic; the samples are rebuilt on a fresh lab and compared. Mutation checks: a too-broad regex failed 16 tests, a raised burst threshold failed 2.
+- `scripts/convert_sigma.sh`: `sigma check` plus conversion to Splunk, Elastic (ES|QL, Lucene) and Sentinel (KQL), output in `detections/converted/`. sigma-cli ran from scratch venvs, not as a lab dependency (D23).
+- Not run in a live SIEM yet. CI is blocked by the GitHub billing issue; checks ran locally.
 ### 2026-12-06: Lab on Kubernetes (plan 2C1, 2C2; Phase 2 start)
 - `deploy/kubernetes/`: namespace with Pod Security "restricted", a ValidatingAdmissionPolicy, one ServiceAccount per workload with no API token and no RBAC, default-deny NetworkPolicies, issuer and tool server Deployments, and the demo as a Job. No Secrets (D23).
 - `scripts/k8s_smoke.sh` runs the demo in the cluster and tries to break each guardrail. On kind v0.33.0 (Kubernetes v1.37) with Cilium 1.20.5: 22 of 22 checks pass. Removing the default-deny and tool server ingress policies made it fail 3 checks.

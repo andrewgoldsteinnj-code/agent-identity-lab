@@ -71,6 +71,13 @@ Collected during Session 2.
 - **Close RT-01's residual** (a doc id of up to 64 chars still reaches the post): a server-side provenance check, or a human approval step before publish (D22).
 - **Attack ASI08** (cascading failure): issuer restart breaks every call.
 
+## From the Sigma rules (plan 3B1)
+- **Run the converted rules in Splunk Free and Elastic** on the sample logs (the rest of 3B1). Both are free; installing them needs Andrew's OK.
+- **Issuer audit log** (who asked for which agent's token, from where), so RT-02 can be detected.
+- **Heartbeat or log-volume check** for the audit log, since `audit_unavailable` leaves no line.
+- **Rules for Falco output** once Phase 2 runs the lab on Kubernetes.
+- **Submit generic rules upstream** to SigmaHQ if a public log format for MCP tool calls appears.
+
 ## From the Kubernetes deployment (D23)
 - **Helm chart** (plan 2A1) built from `deploy/kubernetes/`, with a values schema and `helm test` running the smoke checks.
 - **Per-agent identity from the cluster** (plan 2B1): researcher and writer in their own pods and ServiceAccounts; the issuer checks a projected, audience-bound ServiceAccount token before it mints that agent's lab token. This also closes "issuer client authentication" above inside the cluster.

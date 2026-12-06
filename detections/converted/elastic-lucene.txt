@@ -1,0 +1,21 @@
+### detections/rules/lab_agent_tool_outside_allowlist.yml
+event.dataset:agent_identity_lab.audit AND (decision:deny AND reason:tool_not_allowed)
+
+### detections/rules/lab_agent_unknown_tool.yml
+event.dataset:agent_identity_lab.audit AND (decision:deny AND reason:unknown_tool)
+
+### detections/rules/lab_forged_or_foreign_token.yml
+event.dataset:agent_identity_lab.audit AND (decision:deny AND (reason:(invalid_signature OR wrong_issuer OR wrong_audience OR invalid_token)))
+
+### detections/rules/lab_invalid_request.yml
+event.dataset:agent_identity_lab.audit AND (decision:deny AND reason:invalid_request)
+
+### detections/rules/lab_tool_call_denied.yml
+event.dataset:agent_identity_lab.audit AND decision:deny
+
+### detections/rules/lab_tool_name_hidden_characters.yml
+event.dataset:agent_identity_lab.audit AND tool:/.*([^ -\~]).*/
+
+### detections/rules/lab_tool_name_oversized.yml
+event.dataset:agent_identity_lab.audit AND tool:/.*(.{257}).*/
+
