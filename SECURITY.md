@@ -22,6 +22,7 @@ A finding found later is normal: fix it, add a regression test where a test can 
 ## Known issues
 Medium and low findings, and findings with no fix yet. Each line: package and version, ids, severity, status.
 
+- Semgrep false positives (2026-12-06, local run of the shared pipeline): `unverified-jwt-decode` at the two `jwt.decode(..., verify_signature=False)` calls in `entra/sim.py`. Each reads only `iss` (and `sub`) to choose which keys to verify with, and the signature is verified before any claim is used; `tests/test_entra_sim.py::test_forged_assertion_with_trusted_iss_fails_signature` covers it. Marked with `# nosemgrep` and a reason.
 - Lab dependencies: none. OSV checked every package in `requirements-lock.txt` on 2026-12-05 with no results.
 - Semgrep: no findings on 2026-12-05 (`p/python`, `p/security-audit`, 209 rules run over the tracked files).
 - CI tooling only, not part of the lab or its image: `semgrep` 1.188.0 pins `mcp==1.29.0`, which has five advisories (GHSA-qx49-fqc8-xw99 HIGH, about the SDK's OAuth client; GHSA-5h93-6whr-6q8j, GHSA-84m7-p3x7-pcfv, GHSA-rwrf-2pqf-9j8j, GHSA-w4fh-qvv9-3v23 MODERATE), and `wcmatch` 8.5.2 (GHSA-53pm-wgxf-c6qf MODERATE). The scan job uses neither Semgrep's MCP client nor its server, the lab's own `mcp` is 2.3.0 (past the fixes), and the OSV gate scans only `requirements-lock.txt`. Status: accepted for CI use; recheck when Dependabot bumps Semgrep.
