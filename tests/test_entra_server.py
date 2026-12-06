@@ -11,7 +11,7 @@ import pytest
 from entra.directory import TOKEN_EXCHANGE_AUDIENCE
 from entra.lab_tenant import LAB_TENANT_ID, RESEARCHER_APP_ID, TOOLSERVER_APP_ID, TOOLSERVER_URI
 from entra.server import MAX_BODY_BYTES, fetch_issuer_jwks, make_server
-from entra.lab_tenant import build_lab_directory
+from entra.lab_tenant import build_classic_directory
 from entra.sim import JWT_BEARER, EntraSim
 from issuer.issuer import Issuer
 from issuer.server import make_server as make_issuer_server
@@ -33,10 +33,10 @@ def lab():
     up_server = make_issuer_server(upstream)
     upstream.issuer_url = serve(up_server)  # the URL is known once the port is
 
-    sim = EntraSim(build_lab_directory("http://pending"), "http://pending", fetch_issuer_jwks)
+    sim = EntraSim(build_classic_directory("http://pending"), "http://pending", fetch_issuer_jwks)
     sim_server = make_server(sim)
     sim.base_url = serve(sim_server)
-    sim.directory = build_lab_directory(upstream.issuer_url)
+    sim.directory = build_classic_directory(upstream.issuer_url)
     yield upstream, sim, sim.base_url
     sim_server.shutdown()
     up_server.shutdown()

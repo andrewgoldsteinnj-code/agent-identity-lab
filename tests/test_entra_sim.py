@@ -18,7 +18,7 @@ from entra.lab_tenant import (
     TOOLSERVER_APP_ID,
     TOOLSERVER_URI,
     WRITER_APP_ID,
-    build_lab_directory,
+    build_classic_directory,
 )
 from entra.sim import JWT_BEARER, EntraSim, ExchangeError
 from issuer.issuer import Issuer
@@ -53,7 +53,7 @@ def sim(upstream, fetched):
         assert issuer_url == UPSTREAM
         return upstream.jwks()
 
-    return EntraSim(build_lab_directory(UPSTREAM), SIM_BASE, jwks_for, clock=clock)
+    return EntraSim(build_classic_directory(UPSTREAM), SIM_BASE, jwks_for, clock=clock)
 
 
 def form(assertion, client_id=RESEARCHER_APP_ID, **extra):
@@ -98,7 +98,7 @@ def test_researcher_gets_entra_shaped_access_token(sim, upstream):
     assert resp["token_type"] == "Bearer"
     claims = verify_token(resp["access_token"], jwks=sim.jwks(), issuer=sim.issuer,
                           audience=TOOLSERVER_APP_ID, clock=clock)
-    directory = build_lab_directory(UPSTREAM)
+    directory = build_classic_directory(UPSTREAM)
     researcher = directory.app(RESEARCHER_APP_ID)
     assert claims["tid"] == LAB_TENANT_ID
     assert claims["azp"] == RESEARCHER_APP_ID
@@ -152,14 +152,14 @@ def test_forged_assertion_with_trusted_iss_fails_signature(sim):
 
 
 def test_assertion_with_wrong_audience_is_refused(upstream):
-    sim = EntraSim(build_lab_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(), clock=clock)
+    sim = EntraSim(build_classic_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(), clock=clock)
     upstream.audience = "agent-identity-lab-toolserver"
     exchange_fails(sim, form(upstream.mint("researcher", [])), "assertion_wrong_audience")
 
 
 def test_expired_assertion_is_refused(sim, upstream):
     token = upstream.mint("researcher", [], ttl=60)
-    later = EntraSim(build_lab_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(),
+    later = EntraSim(build_classic_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(),
                      clock=lambda: NOW + 61)
     exchange_fails(later, form(token), "assertion_token_expired")
     assert sim.token(form(token))  # same token is fine inside its lifetime
@@ -247,7 +247,7 @@ def test_invalid_federated_credentials_are_rejected(kwargs):
 
 
 def test_role_must_exist_on_the_resource():
-    directory = build_lab_directory(UPSTREAM)
+    directory = build_classic_directory(UPSTREAM)
     with pytest.raises(DirectoryError, match="role"):
         directory.grant_role(RESEARCHER_APP_ID, TOOLSERVER_APP_ID, "Tools.Admin")
 
@@ -255,7 +255,7 @@ def test_role_must_exist_on_the_resource():
 # --- audit ------------------------------------------------------------------
 
 def audited_sim(upstream, sink):
-    return EntraSim(build_lab_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(),
+    return EntraSim(build_classic_directory(UPSTREAM), SIM_BASE, lambda _: upstream.jwks(),
                     clock=clock, audit=AuditLog(sink, clock=clock))
 
 
