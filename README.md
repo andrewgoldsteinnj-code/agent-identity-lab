@@ -177,6 +177,12 @@ An audit line looks like this:
 When a token doesn't verify, `agent` is `null`: the name the caller claimed
 hasn't been proven, so it isn't logged as fact.
 
+## Red team
+
+[reports/red-team-plan.md](reports/red-team-plan.md) maps every attack to the
+OWASP LLM and Agentic Top 10 lists. [reports/red-team-report.md](reports/red-team-report.md)
+lists the findings, their severity, and whether each is fixed or accepted, and why.
+
 ## Known limits
 
 This is a lab, not a product. What it doesn't do yet:

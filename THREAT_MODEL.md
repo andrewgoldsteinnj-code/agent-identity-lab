@@ -314,14 +314,12 @@ No test covers any of these. Each one is a known gap, not a hidden one.
 - **Several processes writing one audit file.** The lock in `AuditLog` covers
   threads in one process only. Two tool server processes on one file could
   interleave writes.
-- **Injection that travels between agents.** The allowlist stops the
-  *researcher* from publishing. But what the researcher gathers becomes the
-  writer's input: the demo builds the writer's draft from the titles of the
-  documents the researcher read (`agents/demo.py:78-82`), and the writer *is*
-  allowed to publish. Here only titles pass and the writer is scripted, so
-  nothing harmful gets through. With a real model as the writer, injected text
-  passed along this way could steer what it publishes. Per-agent allowlists
-  don't stop that.
+- **Injection that travels between agents (partly closed).** The allowlist
+  stops the *researcher* from publishing, but what the researcher gathers
+  becomes the writer's input, and the writer *is* allowed to publish. The red
+  team showed attacker text getting published this way (RT-01). Since Dec 6 only
+  doc ids matching `[a-z0-9][a-z0-9-]{0,63}` cross (DECISIONS D22), so a corpus
+  file name of up to 64 characters is all that can still reach a post.
 - **Replay inside the token lifetime.** See "Stolen or replayed token": `jti` is
   minted but not checked.
 

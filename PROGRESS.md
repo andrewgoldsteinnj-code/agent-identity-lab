@@ -133,6 +133,10 @@
 - Mutation check: going back to passing titles failed 7 tests.
 - CI is blocked by the GitHub billing issue; checks were run locally (see the PR).
 
+### 2026-12-06: Red team report (plan 1A2)
+- `reports/red-team-report.md`: RT-01 (fixed, with a residual), RT-02 (accepted risk in the lab, with the real-deployment fix), and the scan's F1 to F3 (Low, open, with planned fixes), each with severity and basis.
+- Corrected two claims: RT-01 was already a known gap in THREAT_MODEL.md, not a new discovery; and THREAT_MODEL's entry now reflects the fix.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.

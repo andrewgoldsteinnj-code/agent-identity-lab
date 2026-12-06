@@ -76,7 +76,8 @@ test shows it working.
 | RT-01 | A poisoned document title passed from the researcher to the writer, and the writer published it. No call was denied, because the writer is allowed to publish. | LLM01, LLM02 Sensitive Information Disclosure, LLM05 | ASI01, ASI07 Insecure Inter-Agent Communication | **Fixed** Dec 6: the handoff passes only doc ids matching `[a-z0-9][a-z0-9-]{0,63}` (`agents/demo.py`, `handoff_ids`) |
 | RT-02 | Any process that can reach the issuer gets a writer token and publishes. (Already a README known limit.) | LLM06 | ASI03 | **Open** |
 
-RT-01 was the main new result. The gate answers "who may call which tool". It
+RT-01 was already listed in THREAT_MODEL.md as a known gap; the red team made
+it a reproducible test and showed attacker text getting published. The gate answers "who may call which tool". It
 does not ask where the content came from. The fix is in the handoff, not the
 allowlist: the writer now gets a list of doc ids that match a short lowercase
 pattern, and no document text. What is left: whoever names a corpus file
@@ -103,8 +104,7 @@ yet.
 
 ## Next
 
-1. Red team report (1A2): severity and fix for RT-01 and RT-02, plus anything
-   new from a claude-security attack-surface analysis, if a session can run it.
+1. Done Dec 6: [red-team-report.md](red-team-report.md).
 2. Done Dec 6: RT-01 fixed, its test now asserts the attack is blocked.
 3. Promptfoo regression stage (1A3) needs Andrew's OK, because it is a new tool
    (Node.js).
