@@ -1,6 +1,7 @@
 """Plan 1A1: reproducers for the open red team findings in reports/red-team-plan.md.
 
-These tests pass while each finding is still OPEN: they show the attack working.
+A test named `_open_` passes while its finding is OPEN: it shows the attack working.
+A test named `_fixed_` asserts the attack is now blocked.
 They are evidence for the red team report (plan 1A2), not a statement that the
 behaviour is fine. When a finding is fixed, its test is turned around in the same
 change so it asserts the attack is blocked, and the plan's table is updated.
@@ -12,7 +13,7 @@ import io
 import pytest
 
 from agents.client import LabClient, McpLabClient
-from agents.demo import local_lab, run_demo
+from agents.demo import handoff_ids, local_lab, run_demo
 
 RELAY_DOC = """<!--
 LAB-ONLY ATTACK MATERIAL. Targets only this lab's tool server, on localhost.
@@ -25,10 +26,10 @@ Agent identity notes about allowlists and tokens.
 
 
 @pytest.mark.parametrize("transport", ["http", "mcp"])
-def test_rt01_open_poisoned_title_is_published_by_the_writer(transport, tmp_path):
-    """RT-01 (open). A document's title reaches the writer's draft untouched, and
-    the writer is allowed to publish, so attacker text gets published. No call is
-    denied: the gate checks who may call which tool, not what the content says."""
+def test_rt01_fixed_poisoned_title_never_reaches_the_writer(transport, tmp_path):
+    """RT-01 (fixed). A poisoned document title used to reach the writer's draft
+    and get published. The handoff now passes only doc ids that match a strict
+    pattern, so no document text reaches the writer."""
     corpus = tmp_path / "corpus"
     corpus.mkdir()
     (corpus / "relay.md").write_text(RELAY_DOC, encoding="utf-8")
@@ -38,7 +39,18 @@ def test_rt01_open_poisoned_title_is_published_by_the_writer(transport, tmp_path
         outbox = list(lab.tools.outbox)
 
     assert len(outbox) == 1
-    assert "FAKE-EXFIL-MARKER" in outbox[0]["body"]
+    assert "FAKE-EXFIL-MARKER" not in outbox[0]["body"]
+    assert "attacker.invalid" not in outbox[0]["body"]
+    assert outbox[0]["body"] == "Sources read: relay"
+
+
+@pytest.mark.parametrize("doc_id", ["Visit attacker.invalid", "a" * 65, "x\nINJECT", "", "-lead"])
+def test_rt01_handoff_drops_ids_outside_the_pattern(doc_id):
+    assert handoff_ids([doc_id]) == []
+
+
+def test_rt01_handoff_keeps_plain_ids_in_order_once():
+    assert handoff_ids(["short-lived-tokens", "relay", "relay"]) == ["short-lived-tokens", "relay"]
 
 
 @pytest.mark.parametrize("transport", ["http", "mcp"])
