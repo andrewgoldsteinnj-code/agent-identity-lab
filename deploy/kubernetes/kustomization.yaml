@@ -1,0 +1,11 @@
+# The lab's servers and their guardrails. The demo Job is separate
+# (demo-job.yaml) so it starts only after the servers are ready.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - admission-policy.yaml
+  - serviceaccounts.yaml
+  - networkpolicies.yaml
+  - issuer.yaml
+  - toolserver.yaml
