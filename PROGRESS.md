@@ -166,6 +166,9 @@
 - `tests/test_k8s_manifests.py`: 17 static checks, plain text like the hygiene tests. Breaking three manifests on purpose failed 3 of them. Full suite: 308 pass.
 - CI is blocked by the GitHub billing issue; checks were run locally.
 
+### 2026-12-06: Helm approved for Cilium
+- Andrew approved Helm (v4.3.2) for installing Cilium in the kind cluster. Recorded in D23.
+
 ## Known limits so far
 - The issuer has no client authentication: any local caller can get a token for any lab agent.
 - Restarting the issuer rotates the key, so every earlier token becomes invalid.
