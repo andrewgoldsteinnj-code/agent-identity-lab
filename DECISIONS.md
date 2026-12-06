@@ -63,3 +63,6 @@ Andrew approved Semgrep on Dec 5. It runs only in CI, in its own job, from `requ
 
 ## D21: open red team findings get a test that shows the attack working (plan 1A1)
 A finding the lab does not stop yet gets a reproducer in `tests/test_red_team_findings.py` that passes while the finding is open, so anyone can rerun the attack. It is not `xfail` or skipped, because a skipped test proves nothing. When the finding is fixed, the same change turns the test around to assert the attack is blocked, and `reports/red-team-plan.md` moves it from Open to Blocked. Attacks map to the OWASP LLM Top 10 2025 (the IDs the cases already use) and the OWASP Agentic Top 10 2026.
+
+## D22: RT-01 fixed in the handoff, not the gate
+The researcher passes the writer only doc ids that fully match `[a-z0-9][a-z0-9-]{0,63}`, deduplicated, and never titles or text (`agents/demo.py`, `handoff_ids`). The gate can't make this check: a tool call carries no trustworthy record of where its content came from, and having the agent declare it would mean trusting the fooled party. Residual: a corpus file's name is its id, so up to 64 characters of that limited alphabet can still reach a post. A provenance check on the server, or a human approval step before publish, would close it; both go in NEXT.md.

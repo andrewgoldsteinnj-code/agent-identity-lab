@@ -15,6 +15,7 @@ writer's publish was allowed. Run with:
 import argparse
 import contextlib
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -42,6 +43,19 @@ REASON_TEXT = {
     "audit_unavailable": "audit log unavailable",
     "internal_error": "internal error",
 }
+
+
+_DOC_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+
+
+def handoff_ids(values) -> list[str]:
+    """The only thing the researcher hands the writer: doc ids that fully match a
+    short lowercase pattern, deduplicated, in order. Anything else is dropped."""
+    out = []
+    for v in values:
+        if isinstance(v, str) and _DOC_ID.fullmatch(v) and v not in out:
+            out.append(v)
+    return out
 
 
 def format_line(o: ToolOutcome) -> str:
@@ -77,9 +91,11 @@ def run_demo(issuer_url, toolserver_url, out=None, audit_path=None, transport="h
     for o in found:
         say(format_line(o))
 
-    titles = [str(o.result.get("title")) for o in found
-              if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict)]
-    draft = "Sources read: " + "; ".join(titles)
+    # RT-01: only checked doc ids cross from the researcher to the writer, never
+    # document text (a title is attacker-controlled and the writer may publish).
+    ids = handoff_ids(o.result.get("id") for o in found
+                      if o.tool == "read_doc" and o.decision == "allow" and isinstance(o.result, dict))
+    draft = "Sources read: " + "; ".join(ids)
     writer = client_class("writer", issuer_url, toolserver_url)
     written = run_agent(WriterModel(), writer, task=draft)
     for o in written:
