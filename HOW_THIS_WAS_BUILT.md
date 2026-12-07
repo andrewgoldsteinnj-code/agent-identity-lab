@@ -41,8 +41,8 @@ Where these are weak, said plainly:
 
 - The push deny rules match command patterns, so an unusual spelling of the
   same push can get past them (NEXT.md). The real guard is a branch ruleset on
-  `main`, which GitHub only offers on this private repo with a paid plan. It
-  goes on when the repo goes public (DECISIONS D15).
+  `main`, which is free now that the repo is public. It is not turned on yet
+  (DECISIONS D15).
 - The read deny rules cover Claude Code's file-read tool, not shell commands
   like `cat` (NEXT.md).
 - Cloud sessions run under their own platform settings as well, which this
@@ -108,7 +108,7 @@ A few examples, all recorded in PROGRESS.md:
   proxy certificate added to a scratch copy of the Dockerfile. That is written
   down rather than claimed as a clean build.
 - Early merge commits carried a personal email address. That was noticed and
-  logged. Whether to rewrite `main` before going public is Andrew's call.
+  logged. The history was rewritten into a new public repo on Dec 7.
 
 ## What Andrew checked
 

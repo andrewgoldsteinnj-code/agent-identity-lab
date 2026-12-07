@@ -23,7 +23,7 @@ jobs:
   appsec:
     # Secret scan, dependency scan, Semgrep and an SBOM from the shared pipeline (DECISIONS D26).
     # Pinned to a reviewed commit of andrewgoldsteinnj-code/appsec-pipeline.
-    uses: andrewgoldsteinnj-code/appsec-pipeline/.github/workflows/appsec.yml@48f21b96f253c447d0d45760c3197a30adfd513d # v0.1
+    uses: andrewgoldsteinnj-code/appsec-pipeline/.github/workflows/appsec.yml@d133d66aff93c2b4818367701802e483b50ab121 # public repo, single-commit history
     with:
       osv-lockfiles: "requirements.txt:requirements-lock.txt"
       semgrep-configs: "p/python p/security-audit"

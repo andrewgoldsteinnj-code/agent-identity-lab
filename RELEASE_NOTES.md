@@ -1,12 +1,13 @@
 # Release notes
 
-## v0.1 (tagged Dec 5, 2026, repo private)
+## v0.1 (tagged Dec 5, 2026; repo made public Dec 7)
 
 The first release: one agent that can only use the tools it is allowed to, and
 a page that shows when it was stopped. Tag `v0.1` is on main at f348f5c (the
 merge of PR #20, which only changed these notes; the code is the same as the
-PR #16 merge, 4f98844). Andrew chose to tag it while the repo stays private, so the
-public-repo measure is waived. The explain-it test is still to do.
+PR #16 merge, 4f98844). The repo was private when v0.1 was first tagged. It was
+republished on Dec 7 with its history cleaned of personal details, and the tag
+was re-created on the same commit content. The explain-it test is still to do.
 
 ### What is in it
 
@@ -44,7 +45,7 @@ branch `claude/project-thread-g1ziuf` at commit 46f97c8 (PR #16).
 | CI green on main | Met | `test`, `secret-scan`, `dependency-scan`, `sast` all passed on main at 4f98844. |
 | Security review of the new code: no open high or critical findings | Met, with a gap | Claude Code's built-in security review of the PR #16 diff found nothing at confidence 8 of 10 or above. The plan names the claude-security whole-repo scan; that scan could not run in this session (it needs a workflow feature that was off). Earlier tool server findings are low and listed in THREAT_MODEL.md. Semgrep: 0 findings. |
 | Release notes, README known limits updated | Met | This file; README "Known limits" |
-| Repo is public | Waived | On Dec 5 Andrew chose to keep every repo private and tag v0.1 anyway. Before going public later, check the old merge commits that carry a personal email, then turn on the main branch ruleset (DECISIONS D15). |
+| Repo is public | Met on Dec 7 | The repo was made public on Dec 7 after a history clean-up and a search of every file and commit for personal details. The main branch ruleset (DECISIONS D15) is still to be turned on, now that rulesets are free on a public repo. |
 | Andrew's explain-it test | Pending | Andrew walks through the release without AI in about 10 minutes. |
 
 ### Plan items not covered
@@ -52,8 +53,8 @@ branch `claude/project-thread-g1ziuf` at commit 46f97c8 (PR #16).
 The plan's CI list (0C1) also names CodeQL, Snyk and Trivy. None of them are in
 v0.1:
 
-- **CodeQL** needs a paid plan on a private repo. It is free once the repo is
-  public, so it fits right after that step.
+- **CodeQL** needs a paid plan on a private repo. It is free now that the repo
+  is public, so it is the next candidate (NEXT.md).
 - **Snyk** needs an account and a token. The lab rule is to point nothing at
   real accounts, so it is left out. OSV-Scanner covers the same dependency
   check.
