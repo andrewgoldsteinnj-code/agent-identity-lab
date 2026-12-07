@@ -11,3 +11,5 @@ __pycache__/
 node_modules/
 .promptfoo/
 !detections/samples/*.jsonl
+demo/build/audio/
+demo/build/timeline.json

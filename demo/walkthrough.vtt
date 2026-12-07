@@ -1,0 +1,107 @@
+WEBVTT
+
+1
+00:00:00.150 --> 00:00:06.235
+What if an AI agent reads a document that tells
+it to do something it should not?
+
+2
+00:00:06.235 --> 00:00:12.320
+This lab gives each agent its own identity that
+expires quickly and only the tools it needs.
+
+3
+00:00:12.320 --> 00:00:17.690
+The identity provider is simulated, and the
+model is a script built to be fooled.
+
+4
+00:00:18.591 --> 00:00:25.336
+Two agents, a researcher and a writer, each fetch
+their own token that expires in five minutes.
+
+5
+00:00:25.336 --> 00:00:31.684
+The researcher searches and reads documents, then tries
+to publish, and the tool server says deny.
+
+6
+00:00:31.684 --> 00:00:35.256
+The writer is allowed to
+publish, so it can.
+
+7
+00:00:36.160 --> 00:00:40.317
+Here is the planted instruction, inside
+an ordinary looking document.
+
+8
+00:00:40.317 --> 00:00:42.396
+The scripted model obeys it.
+
+9
+00:00:42.396 --> 00:00:52.375
+But the researcher is read only, so the tool server checks the allow
+list and the token, and refuses, whatever the model was told.
+
+10
+00:00:53.286 --> 00:00:56.860
+Every decision is one line
+in the audit log.
+
+11
+00:00:56.860 --> 00:01:01.229
+It records who called, which tool,
+allowed or refused, and why.
+
+12
+00:01:01.229 --> 00:01:05.201
+If the line cannot be written,
+the call is refused.
+
+13
+00:01:06.106 --> 00:01:08.808
+The repo also has thirteen attack cases.
+
+14
+00:01:08.808 --> 00:01:13.828
+The instruction is hidden in a comment or
+a code block, or scrambled.
+
+15
+00:01:13.828 --> 00:01:18.461
+The tool name has a different case
+or a look alike letter.
+
+16
+00:01:18.461 --> 00:01:22.708
+The agent name is forged, or a
+credential is passed along.
+
+17
+00:01:22.708 --> 00:01:26.955
+In every case the server refuses
+the call and logs it.
+
+18
+00:01:27.865 --> 00:01:29.605
+The full test suite passes.
+
+19
+00:01:29.605 --> 00:01:35.175
+The attack cases are part of it, each with
+the denial it has to end in.
+
+20
+00:01:36.083 --> 00:01:36.856
+The limits.
+
+21
+00:01:36.856 --> 00:01:41.113
+The identity provider is simulated,
+and it has no client login.
+
+22
+00:01:41.113 --> 00:01:51.947
+The model is a script built to fall for the injection, so this shows the
+server stops a fooled model, not how often a real one is fooled.
