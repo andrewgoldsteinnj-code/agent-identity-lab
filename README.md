@@ -70,6 +70,9 @@ writer     ──MCP tools/call + Bearer JWT──▶   1. verify token (key fro
 | `docs/ssp/` | The SSP practice package: system description, boundary diagrams, 800-53 control narratives and the POA&M. Practice only, not an ATO. Not part of the corpus. |
 | `tests/` | pytest suite. |
 
+## Recorded demo
+A video with a synthetic voice and closed captions, plus a click-through of the same steps, as plain static files made from a real local run: [demo/README.md](demo/README.md).
+
 ## Run it
 
 ### With Docker (one command)
