@@ -22,7 +22,7 @@ analysis (Semgrep) and secret scanning (gitleaks) run in the shared pipeline.
 `tests/test_repo_hygiene.py::test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile`.
 
 **Gap.** No real model has been tested (P-08). Semgrep's rule packs are not
-pinned (P-15). CI does not run on GitHub yet (P-18).
+pinned (P-15). CI runs on GitHub for every pull request. The shared scan workflow is pinned by hand (P-18).
 
 ### SA-15 Development Process, Standards, and Tools
 
