@@ -7,7 +7,7 @@ Milestones are measures ("done when"), not dates. Risk is a judgment of
 the risk if the lab were deployed as it is, not of the lab on a laptop.
 "Identified" is the date the weakness first appears in the repo's history.
 
-20 items: 15 open, 5 risk accepted.
+20 items: 16 open, 4 risk accepted.
 
 | ID | Weakness | 800-53 | Standard | Risk | Status |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ the risk if the lab were deployed as it is, not of the lab on a laptop.
 | [P-15](#p-15) | Semgrep rule packs are not pinned | SA-11, SA-15 | BLD-2 | Low | Risk accepted |
 | [P-16](#p-16) | Build integrity rests on version pins only | CM-8, SI-7, SR-3, SR-4 | BLD-1, BLD-4 | Low | Open |
 | [P-17](#p-17) | On Kubernetes an agent is whoever runs as its ServiceAccount | IA-9, SC-7 | AID-1, IFC-2 | Moderate | Open |
-| [P-18](#p-18) | CI does not run on GitHub | RA-5, SA-11 | BLD-1, BLD-2 | Moderate | Risk accepted |
+| [P-18](#p-18) | The shared AppSec workflow is pinned by hand | RA-5, SA-11 | BLD-1, BLD-2 | Low | Open |
 | [P-19](#p-19) | An issuer restart breaks every call | SC-12 | AID-3 | Low | Open |
 | [P-20](#p-20) | Cryptography is not from a FIPS 140 validated module | SC-13 | AID-3 | Low | Open |
 
@@ -293,19 +293,18 @@ Each agent now runs in its own pod under its own ServiceAccount, and the issuer 
 
 ## P-18
 
-**CI does not run on GitHub.**
+**The shared AppSec workflow is pinned by hand.**
 
-GitHub Actions is blocked on this account by a billing message, so the tests and the shared AppSec scans run only locally before each pull request.
+CI calls a public repo's workflow pinned to one commit. Nothing alerts when that repo gets a fix, so the scans can fall behind until someone updates the pin.
 
 - 800-53: RA-5, SA-11
 - Standard controls: BLD-1, BLD-2
 - Source: `docs/standard/06-build-and-supply-chain.md` (BLD-2 limit)
-- Identified: 2026-12-06
-- Risk if deployed: Moderate
-- Status: Risk accepted
-- Milestone: Revisit when the owner chooses to clear the billing block. Done when the CI workflow runs green on GitHub for a pull request.
-- Mitigation now: Each pull request records a local test run in PROGRESS.md, and the owner merges by hand.
-- Why it is accepted: Owner's choice on Dec 6 to defer the billing fix. The same tests and scans run locally before each pull request.
+- Identified: 2026-12-07
+- Risk if deployed: Low
+- Status: Open
+- Milestone: Let Dependabot watch the workflow reference, or add a test that fails when the pin is older than the shared repo's latest release. Done when a new release of the shared repo opens a pull request here.
+- Mitigation now: Each change runs the tests and the pinned scans on GitHub, and the owner merges by hand.
 
 ## P-19
 

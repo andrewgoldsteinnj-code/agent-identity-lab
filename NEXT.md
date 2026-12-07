@@ -48,7 +48,7 @@ Collected during Session 2.
 ## From issue #10 (injection cases)
 - **Mention the 13 cases in README.md and THREAT_MODEL.md** once PR #7 is merged.
 - **Promptfoo against a real model** (plan 1A3 follow-up). The stage in `redteam/promptfoo/` runs the scripted stand-in today; swap the model class in `provider.py` once a real model is wired up, then the pass rate measures the model too.
-- **Promptfoo job in CI** once Actions billing is fixed: Node 22.22+ (the runner default is older), `npm ci --ignore-scripts`, then `npm test`. Not added now because it couldn't be run to check it.
+- **Promptfoo job in CI** now that Actions runs on the public repo: Node 22.22+ (the runner default is older), `npm ci --ignore-scripts`, then `npm test`. Not added now because it couldn't be run to check it.
 - **Promptfoo tests for F1 to F3** once their fixes merge.
 
 ## From the replay page (issue #15)
@@ -134,3 +134,4 @@ Collected during Session 2.
 - **Falco on the smoke test's attacks** too (a pod reading another agent's token, DNS exfiltration), and a Falco rule for writes under `/audit` by anything but the tool server.
 - **Lab tokens signed by the cluster** (plan 15b's "cluster-issued OIDC tokens"): have the tool server accept the projected tokens directly and retire the simulated issuer inside the cluster.
 
+- **Reusable PII and email cleaner** to run before any repo goes public: scan files and commit authors and committers for personal emails and company names, and rewrite history if needed. Today this was done by hand once (Dec 7).

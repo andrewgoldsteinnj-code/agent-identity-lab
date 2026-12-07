@@ -47,8 +47,8 @@ Tests: `tests/test_repo_hygiene.py::test_every_action_is_pinned_to_a_commit_sha`
 `uses:` line must end in a 40-character SHA.
 
 **Limit.** Semgrep's rule packs are fetched at run time and are not pinned
-(D20). GitHub Actions is currently blocked on this account for billing, so
-checks run locally until that is fixed.
+(D20). The shared AppSec workflow is a separate public repo, pinned by commit,
+so a change there reaches this repo only when the pin is updated.
 
 ### BLD-3 Every new dependency or tool is approved by the owner and recorded
 

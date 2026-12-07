@@ -35,6 +35,6 @@ list.
 **Evidence.** `tests/test_repo_hygiene.py::test_ci_runs_the_shared_appsec_pipeline_on_the_lockfile`,
 `tests/test_repo_hygiene.py::test_dependabot_watches_pip_and_actions`.
 
-**Gap.** Status is set below the standard's Met rating on purpose: GitHub
-Actions is blocked by billing, so the scans run locally for now (P-18, deferred by the owner).
+**Gap.** Status is set below the standard's Met rating on purpose: the shared scan
+workflow is pinned by commit and updated by hand (P-18).
 Advisories in CI and test tooling are accepted (P-14).
