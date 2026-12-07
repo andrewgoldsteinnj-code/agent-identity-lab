@@ -254,3 +254,6 @@
 - Tests written first and committed red (878bd5f), then green: 19 new tests in `tests/test_a2a.py`, including tokens refused across the partner and tool server audiences, the version header, bad replies, and an injected reply whose `publish` the tool server denies.
 - 941 tests pass locally.
 
+
+## 2026-12-07: local check
+- Added `scripts/check.sh` (copied from appsec-pipeline PR #3) and `.appsec-check.env`: tests, gitleaks, OSV-Scanner and Semgrep run on the developer machine with the same pins and gates as CI. CI is unchanged. Ran it here: all stages PASS (Semgrep through a sandbox-only docker wrapper for the egress proxy CA, not in the repo).
