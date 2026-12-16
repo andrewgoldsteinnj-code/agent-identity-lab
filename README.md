@@ -344,7 +344,7 @@ approval), and an unknown signer whose `jku` is never fetched (DECISIONS D32).
 
 ## Check locally before you push
 
-GitHub Actions can be unavailable, so run the checks on your own machine first. `scripts/check.sh` runs the tests, a gitleaks history scan, OSV-Scanner and Semgrep with the same pins and blocking rules as the shared pipeline ([appsec-pipeline](https://github.com/andrewgoldsteinnj-code/appsec-pipeline)), and prints a PASS or FAIL line per stage. Paste that summary into the PR description.
+Run the checks on your own machine before pushing. `scripts/check.sh` runs the tests, a gitleaks history scan, OSV-Scanner and Semgrep with the same pins and blocking rules as the shared pipeline ([appsec-pipeline](https://github.com/andrewgoldsteinnj-code/appsec-pipeline)), and prints a PASS or FAIL line per stage. Paste that summary into the PR description.
 
 ```
 pip install -r requirements-lock.txt -r requirements-dev.txt
@@ -393,18 +393,17 @@ This is a lab, not a product. What it doesn't do yet:
 - **The SSP package is practice.** It covers the 42 SP 800-53 controls the
   standard maps, not a baseline, and nobody has assessed or authorized the
   lab (docs/ssp/README.md).
-- **Kubernetes is a local kind deployment, checked in a cloud sandbox.** It
-  ran there only with two sandbox-only workarounds (old cgroup v1 kernel,
-  missing kernel capability) that are not in the repo, so it has not yet been
-  run as committed on a normal machine. Network access for agents rests on a
+- **Kubernetes has not been run on a normal machine.** The local kind
+  deployment ran only in a cloud container, with two workarounds that are not
+  in the repo (an old cgroup v1 kernel, a missing kernel capability). Network access for agents rests on a
   pod label, and an agent's identity on its ServiceAccount: anyone who can
   create pods in the namespace can run a pod as `lab-writer` and get a writer
   token. The issuer checks cluster tokens offline, so a token stays good for
   up to 10 minutes after its pod is deleted, and the `cluster-jwks` ConfigMap
   must be refreshed if the cluster's signing key changes (D33).
-- **Falco rules have only run in the sandbox**, on Falco 0.45.2 with its
-  modern eBPF probe, and only against the attacks in `scripts/falco_smoke.sh`.
-  Falco there needed a sandbox-only shim for a memory-lock limit (D34). The
+- **Falco rules have only run in that cloud container**, on Falco 0.45.2 with
+  its modern eBPF probe, and only against the attacks in
+  `scripts/falco_smoke.sh`. It needed a shim for a memory-lock limit (D34). The
   rules don't feed the Sigma rules or a SIEM yet. The audit log lives on an `emptyDir`
   and goes away with the tool server pod. kind's default network plugin did
   not enforce NetworkPolicy in testing, so the kind config turns it off for
@@ -422,9 +421,8 @@ This is a lab, not a product. What it doesn't do yet:
   and isn't in the demo yet. Card and reply text is not filtered, and the
   canonical form supports only the JSON subset the lab's cards use (no floats
   or nulls) (DECISIONS D32).
-- **The Docker build has only been checked in a cloud sandbox** whose proxy
-  needed a CA workaround for `pip install`. It has not yet been run with the
-  committed files on a normal machine.
+- **The Docker build has only been checked in a cloud container.** It has not
+  yet been run with the committed files on a normal machine.
 
 ## Built with Claude Code
 
