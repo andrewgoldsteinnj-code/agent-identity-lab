@@ -260,3 +260,6 @@
 
 ## 2026-12-07: recorded demo (D38)
 - Added `demo/`: a video of about 1 minute 53 seconds (synthetic voice, closed captions, a second copy with captions burned in) and a click-through page. It shows the demo run, the planted instruction, the audit lines, and the 13 attack cases each ending in a denial. 941 tests passed during the recording run. Labelled simulated OIDC, scripted stand-in model.
+
+## 2026-12-16: portfolio wording cleanup
+- Reworded the local checks paragraph and three environment limits in the README.
