@@ -7,6 +7,6 @@
     "test": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 promptfoo eval --no-cache --no-share --no-progress-bar -j 1 -c promptfooconfig.yaml"
   },
   "devDependencies": {
-    "promptfoo": "0.127.0"
+    "promptfoo": "0.128.0"
   }
 }
