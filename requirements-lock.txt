@@ -53,7 +53,7 @@ typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.0
 uuid_utils==0.20.0
-uvicorn==0.56.0
+uvicorn==0.58.0
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.26.0

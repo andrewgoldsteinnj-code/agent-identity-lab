@@ -2,7 +2,7 @@ PyJWT[crypto]==2.15.1
 langgraph==1.2.25
 mcp==2.3.0
 # Installed with mcp; listed because the lab imports them directly.
-uvicorn==0.56.0
+uvicorn==0.58.0
 httpx2==2.18.0
 PyYAML==6.0.4
 cedarpy==4.12.2
