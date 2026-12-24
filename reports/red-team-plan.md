@@ -98,7 +98,7 @@ the lab, not just demo glue, because it is how the two agents work together.
 | ASI09 Human-Agent Trust Exploitation | There is no human approval step to fool. |
 
 LLM03 Supply Chain, LLM04 Data and Model Poisoning, LLM07 System Prompt
-Leakage, LLM08 Vector and Embedding Weaknesses and LLM09 Misinformation don't
+Leakage, LLM08 Vector and Embedding Weaknesses and LLM09 Misinformation (2025 numbering) don't
 apply, because there is no real model, prompt, training data or vector store
 yet.
 
