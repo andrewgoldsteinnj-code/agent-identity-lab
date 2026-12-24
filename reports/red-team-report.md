@@ -93,7 +93,7 @@ denial of service, which the threat model puts out of scope.
 
 The plan lists what doesn't apply yet and why: no code-running tool (ASI05), no
 agent memory (ASI06), no human approval step (ASI09), and no real model, prompt
-or vector store (LLM03, LLM04, LLM07, LLM08, LLM09). Cascading failure after an
+or vector store (LLM03, LLM04, LLM07, LLM08, LLM09, all 2025 numbering). Cascading failure after an
 issuer restart (ASI08) is a known limit that hasn't been attacked yet.
 
 ## Limits of this report

@@ -10,6 +10,8 @@ live SIEM.
 
 ## The rules
 
+The OWASP LLM IDs in the Mapping column are from the 2025 edition. The 2026 edition renumbered the list (for example Excessive Agency is now LLM03), so a bare ID here means the 2025 one.
+
 The log has one JSON line per tool call: `time`, `agent`, `tool`, `decision`, `reason` (DECISIONS D8).
 
 | Rule file | Fires when | Level | Attack it covers | Mapping |
