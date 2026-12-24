@@ -1,5 +1,5 @@
 PyJWT[crypto]==2.15.1
-langgraph==1.2.25
+langgraph==1.3.4
 mcp==2.3.0
 # Installed with mcp; listed because the lab imports them directly.
 uvicorn==0.56.0
