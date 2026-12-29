@@ -95,3 +95,14 @@ def test_main_fails_on_an_unreadable_audit_file(tmp_path):
 def test_page_script_has_no_broken_unicode_escapes():
     # A bad \u escape is a JS syntax error that blanks the whole page (caught once in a browser).
     assert not re.search(r"\\u(?![0-9a-fA-F]{4}|\{)", build.PAGE_SCRIPT)
+
+
+def test_page_has_a_phone_layout_that_stacks_each_call():
+    # On a narrow screen the four-column table was clipped by the card (the Why column was cut off).
+    style = build.PAGE_STYLE
+    assert "@media (max-width:640px)" in style
+    phone = style[style.index("@media (max-width:640px)"):]
+    assert ".run tr{display:grid" in phone
+    assert ".run table{display:block}" in phone
+    # the long, hostile tool names must still wrap rather than push the page sideways
+    assert "word-break:break-all" in style
