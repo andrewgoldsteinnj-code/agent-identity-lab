@@ -43,6 +43,6 @@ The pull request template has the same checklist.
 
 ## Repo settings
 - Actions are pinned to full commit SHAs, and every workflow's token is read-only. `tests/test_repo_hygiene.py` checks both.
-- Dependabot opens update PRs for pip, Actions and the Docker base image. Packages that pin each other (`mcp` with `mcp-types`, and the langchain and langgraph family) are grouped so they update in one PR (DECISIONS D39).
+- Dependabot opens update PRs for pip, Actions and the Docker base image. Packages that pin each other (`mcp` with `mcp-types`, `httpx2` with `httpcore2`, and the langchain and langgraph family) are grouped so they update in one PR (DECISIONS D39).
 - CODEOWNERS covers `.github/`, `tests/` and `THREAT_MODEL.md`.
 - Branch ruleset on `main`: see DECISIONS D15.

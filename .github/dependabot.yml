@@ -22,6 +22,10 @@ updates:
           - "langchain*"
           - "langgraph*"
           - "langsmith"
+      httpx2:
+        patterns:
+          - "httpx2"
+          - "httpcore2"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
