@@ -263,3 +263,8 @@
 
 ## 2026-12-16: portfolio wording cleanup
 - Reworded the local checks paragraph and three environment limits in the README.
+
+## 2026-12-29: Dependabot groups
+- `.github/dependabot.yml`: the pip entry has three groups, `mcp`, `langchain` and `httpx2` (with `httpcore2`), so packages that pin each other update in one PR (D39).
+- Read the failing `test` logs of Dependabot PRs 20, 21, 23 and 24, and reproduced all four conflicts with pip's resolver. Also reproduced the `httpx2` and `httpcore2` conflict behind PRs 10 and 18 (closed Dec 24). The grouped sets resolve. Tests on the new versions are left to the grouped PRs' CI.
+- SECURITY.md: one line on the groups.

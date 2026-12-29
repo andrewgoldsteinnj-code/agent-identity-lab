@@ -10,6 +10,22 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Packages that pin each other must move together. A bump of one alone fails the
+    # install, so each family is one group and one PR (DECISIONS D39).
+    groups:
+      mcp:
+        patterns:
+          - "mcp"
+          - "mcp-*"
+      langchain:
+        patterns:
+          - "langchain*"
+          - "langgraph*"
+          - "langsmith"
+      httpx2:
+        patterns:
+          - "httpx2"
+          - "httpcore2"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
