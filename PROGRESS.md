@@ -268,3 +268,8 @@
 - `.github/dependabot.yml`: the pip entry has three groups, `mcp`, `langchain` and `httpx2` (with `httpcore2`), so packages that pin each other update in one PR (D39).
 - Read the failing `test` logs of Dependabot PRs 20, 21, 23 and 24, and reproduced all four conflicts with pip's resolver. Also reproduced the `httpx2` and `httpcore2` conflict behind PRs 10 and 18 (closed Dec 24). The grouped sets resolve. Tests on the new versions are left to the grouped PRs' CI.
 - SECURITY.md: one line on the groups.
+
+## 2026-12-29: replay page on a phone
+- On a 390 px screen the replay table was clipped by its card: the Why column was cut off and tool names broke after three or four letters. `replay/build.py` now has a `max-width:640px` style block that shows each call as a small block (badge and tool on the first line, agent and reason on the second). The desktop layout is unchanged.
+- `docs/replay.html` was re-rendered from its own embedded data, so the 14 runs and their times are the same. Only the style, its CSP hash and the reason text changed. The reason text now includes the card reasons added on Dec 6, which none of the 14 runs uses.
+- One test added (`test_page_has_a_phone_layout_that_stacks_each_call`). Checked in headless Chromium at 390, 700 and 1280 px: no sideways scroll and no console messages.

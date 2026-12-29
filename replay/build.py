@@ -83,6 +83,20 @@ td.tool{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break
 .hide-allow tr.allow{display:none}
 .null{color:var(--muted);font-style:italic}
 footer{color:var(--muted);font-size:13px;margin-top:28px}
+@media (max-width:640px){
+main{padding:24px 14px 48px}
+h1{font-size:22px}
+.run header{padding:12px 14px;border-bottom:0}
+.run table{display:block}
+.run tr:first-child{display:none}
+.run tr{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"dec tool" "agent why";gap:4px 12px;align-items:start;padding:10px 14px;border-top:1px solid var(--line)}
+.run td{padding:0;border:0;min-width:0}
+.run td:nth-child(1){grid-area:agent;color:var(--muted)}
+.run td:nth-child(1)::before{content:"Agent: "}
+.run td:nth-child(2){grid-area:tool}
+.run td:nth-child(3){grid-area:dec}
+.run td:nth-child(4){grid-area:why;color:var(--muted);overflow-wrap:anywhere}
+}
 """
 
 PAGE_SCRIPT = """
