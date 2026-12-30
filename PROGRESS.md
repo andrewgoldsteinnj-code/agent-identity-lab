@@ -273,3 +273,10 @@
 - On a 390 px screen the replay table was clipped by its card: the Why column was cut off and tool names broke after three or four letters. `replay/build.py` now has a `max-width:640px` style block that shows each call as a small block (badge and tool on the first line, agent and reason on the second). The desktop layout is unchanged.
 - `docs/replay.html` was re-rendered from its own embedded data, so the 14 runs and their times are the same. Only the style, its CSP hash and the reason text changed. The reason text now includes the card reasons added on Dec 6, which none of the 14 runs uses.
 - One test added (`test_page_has_a_phone_layout_that_stacks_each_call`). Checked in headless Chromium at 390, 700 and 1280 px: no sideways scroll and no console messages.
+
+## 2026-12-30: lock fix after the orjson advisories
+- SECURITY.md said "Lab dependencies: none" from the Dec 5 scan. A scan of `requirements-lock.txt` on Dec 30 found four advisories in `orjson` 3.13.0 (one critical, two high, one medium, no fix), published Dec 8 to Dec 10.
+- Nothing needed `orjson` any more. After the langchain group bump (PR 27), `langsmith` 0.18.2 and `langgraph-sdk` 0.4.17 import `meteorjson` instead, and the lock did not list it, so builds installed it unpinned and the OSV gate did not scan it. The lock now lists `meteorjson` 3.13.0 and no longer lists `orjson`. Two lines changed.
+- Checked in a fresh Python 3.12 environment built from the new lock: the 56 locked packages install, `pip check` is clean, and the only other packages are pytest, its dependencies and pip. OSV finds nothing in the new lock.
+- The PyPI details of `meteorjson` and the one behavior check are in SECURITY.md, with what was not checked. Not done: hashes in the lock (NEXT.md says why).
+- No code changed.

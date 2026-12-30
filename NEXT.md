@@ -135,3 +135,8 @@ Collected during Session 2.
 - **Lab tokens signed by the cluster** (plan 15b's "cluster-issued OIDC tokens"): have the tool server accept the projected tokens directly and retire the simulated issuer inside the cluster.
 
 - **Reusable PII and email cleaner** to run before any repo goes public: scan files and commit authors and committers for personal emails and company names, and rewrite history if needed. Today this was done by hand once (Dec 7).
+
+## From the dependency scan (Dec 30)
+- **A test that fails when the lock is incomplete.** After `pip install -r requirements-lock.txt -r requirements-dev.txt`, every installed package should be in the lock, or be a dev tool or one of its dependencies. It would have caught this on Dec 29. It needs a rule for pip and the dev tools' own packages.
+- **A hash-pinned lock.** pip's hash mode is all or nothing: one `--hash` line turns it on for every entry, so each package would need its hashes for every platform that CI and the image use. D13 chose a plain freeze. Check how Dependabot keeps hashes in step before trying it.
+- **Recheck `meteorjson` before 2027-05-31.** Its description gives that date for the end of the fork's maintenance window.
